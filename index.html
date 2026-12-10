@@ -30,8 +30,8 @@ h2{font:700 20px var(--hd);margin:18px 0 8px}
 .bar i{display:block;height:100%;background:var(--gold);border-radius:6px;transition:width .4s}
 .bar.ok i{background:var(--ok)}
 .mu{color:var(--mu)}.sm{font-size:13px}
-nav{display:flex;gap:4px;margin:12px 0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:4px 0}
-nav button{flex:1;min-width:0;padding:6px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:600 10px var(--hd);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:12px 0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:4px 0}
+nav button{flex:1 0 auto;min-width:46px;padding:6px 8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:600 10px var(--hd);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0}
 .row{display:flex;gap:8px;align-items:center}
@@ -78,7 +78,7 @@ var QXP={s:5,m:10,l:25},LVK=40,SZ='<select name="sz" aria-label="Quest size"><op
 var K="questlog1",ICON={long:"🌟",medium:"⚔️",short:"🎯"},TGT={long:1000,medium:300,short:100},AV=["🥚","🐣","🧒","🧑‍🎓","🧙","🥷","🦸","👑","🐉"];
 var sb=null,USER=null,pending=null,lastRemote=null,syncMsg="",authMsg="",loaded=false,wz=null;
 try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
-function fresh(){return{tab:"home",sprint:[],sw:"",rev:{},goals:[],tasks:[],events:[],rewards:[],onboarded:false,bank:0,purchases:[]}}
+function fresh(){return{tab:"home",sprint:[],sw:"",rev:{},goals:[],tasks:[],events:[],rewards:[],onboarded:false,bank:0,purchases:[],gripes:[]}}
 var S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.goals)S=fresh();
@@ -106,17 +106,17 @@ function doneOn(k){return S.tasks.filter(function(t){return t.done[k]}).length}
 function showAuth(){
 document.getElementById("app").innerHTML='<h2>Quest Log</h2><p class="mu">Sign in to load your goals on any device.</p><form data-f="auth"><input type="email" name="email" placeholder="Email" autocomplete="email" required><input type="password" name="pw" placeholder="Password (6+ characters)" autocomplete="current-password" minlength="6" required><button class="go" name="mode" value="in">Sign in</button><button class="go alt" name="mode" value="up">Create account</button><div class="err" role="alert">'+esc(authMsg)+'</div></form>'}
 function render(){if(!USER)return showAuth();if(!loaded){document.getElementById("app").innerHTML='<p class="mu">Loading your quests…</p>';return}
-ensureWeek();if(!S.events)S.events=[];if(!S.rewards)S.rewards=[];if(S.bank===undefined)S.bank=totalXP();if(!S.purchases)S.purchases=[];
+ensureWeek();if(!S.events)S.events=[];if(!S.rewards)S.rewards=[];if(S.bank===undefined)S.bank=totalXP();if(!S.purchases)S.purchases=[];if(!S.gripes)S.gripes=[];
 if(!S.onboarded&&!wz){if(isSample()||!S.goals.length){wz={step:0,g:[],r:[]}}else{S.onboarded=true;save()}}
 if(wz)return renderWiz();if(ck)return renderCk();
 var tot=S.goals.filter(function(g){return!g.p}).reduce(function(a,g){return a+sub(g)},0),L=lv(tot,LVK),cur=LVK*Math.pow(L-1,2),nxt=LVK*L*L,
 h='<div class="hero"><div class="av">'+AV[Math.min(L-1,AV.length-1)]+'</div><div class="grow"><div class="t">Level '+L+' adventurer</div>'+bar((tot-cur)/(nxt-cur))+'<div class="sm mu">'+tot+' XP earned · '+(nxt-tot)+' to level '+(L+1)+'</div><div class="sm mu">🔥 '+streak()+'-day streak · <span id="sync">'+esc(syncMsg)+'</span></div></div></div>',
-tabs=[["home","Home","🏠"],["today","Today","☀️"],["goals","Goals","🧭"],["sprint","Sprint","🏃"],["cal","Cal","🗓️"],["rewards","Rewards","🎁"],["hero","Hero","🧙"]];
+tabs=[["home","Home","🏠"],["today","Today","☀️"],["goals","Goals","🧭"],["sprint","Sprint","🏃"],["cal","Cal","🗓️"],["rewards","Rewards","🎁"],["gripes","Gripes","😤"],["hero","Hero","🧙"]];
 h+="<nav>"+tabs.map(function(t){return '<button data-a="tab" data-id="'+t[0]+'" class="'+(S.tab===t[0]?"on":"")+'"><span class="ic">'+t[2]+"</span>"+t[1]+"</button>"}).join("")+"</nav>";
-h+=({home:vHome,today:vToday,goals:vGoals,sprint:vSprint,cal:vCal,rewards:vRewards,hero:vHero}[S.tab]||vHome)();
+h+=({home:vHome,today:vToday,goals:vGoals,sprint:vSprint,cal:vCal,rewards:vRewards,gripes:vGripes,hero:vHero}[S.tab]||vHome)();
 if(S.tab==="hero")h+='<h2>Back up your data</h2><p class="mu sm">Your data syncs automatically. This is an extra copy you can keep. To bring in data from another version, paste it into the box and tap Import.</p><textarea id="bk" rows="4">'+esc(JSON.stringify(S))+'</textarea><div class="row" style="margin-top:8px"><button class="go" data-a="cp">Copy</button><button class="go" data-a="imp">Import pasted data</button></div><h2>Check-in</h2><p class="mu sm">Review your existing goals one by one: keep, update, expand or archive them. Nothing is deleted.</p><button class="go" data-a="ck">Start check-in</button><h2>Guided setup</h2><p class="mu sm">Add brand-new goals, quests and rewards with the step-by-step walkthrough.</p><button class="go" data-a="wz">Start guided setup</button><h2>Account</h2><p class="mu sm">Signed in as '+esc(USER.email||"")+'</p><button class="go alt" data-a="out">Sign out</button>';
 var ae=document.activeElement,keep=ae&&ae.id;
-document.getElementById("app").innerHTML=h;
+document.getElementById("app").innerHTML=h;var nv=document.querySelector("nav"),ob=nv&&nv.querySelector("button.on");if(ob)nv.scrollLeft=ob.offsetLeft-(nv.clientWidth-ob.offsetWidth)/2;
 if(keep){var e=document.getElementById(keep);if(e){e.focus()}}}
 function vToday(){var k=dk(),ts=todayTasks(),d=ts.filter(function(t){return t.done[k]}).length,
 h=rewardBanner()+todayEv()+"<h2>Today’s quests</h2>"+(ts.length?bar(d/ts.length,"ok")+'<div class="sm mu">'+d+" of "+ts.length+" done · "+ptsOn(k)+" XP earned today"+(S.sprint.length?" · showing this week’s sprint goals":"")+"</div>":"");
@@ -160,7 +160,7 @@ function guide(){return'<details class="card"><summary><b>How points work</b></s
 function todayTasks(){return S.tasks.filter(function(t){var g=G(t.g);return g&&!g.archived&&!t.archived&&(!S.sprint.length||S.sprint.indexOf(t.g)>-1)})}
 function secH(t,tab){return'<div class="row" style="justify-content:space-between"><h2>'+t+'</h2><button class="chip" data-a="tab" data-id="'+tab+'">View all</button></div>'}
 function vHome(){var k=dk(),h=rewardBanner()+ckNudge(),ts=todayTasks(),open=ts.filter(function(t){return!t.done[k]}).sort(function(a,b){return qp(b)-qp(a)}),d=ts.length-open.length,i;
-h+=secH("Today","today");
+var go=S.gripes.filter(function(g){return!g.solved}).length;h+=secH("Gripes","gripes").replace("View all",go?"Open: "+go:"View all")+gform();h+=secH("Today","today");
 if(!ts.length)h+='<p class="mu">No quests yet. Add one on the Today tab.</p>';
 else{h+=bar(d/ts.length,"ok")+'<div class="sm mu">'+d+" of "+ts.length+" done · "+ptsOn(k)+" XP earned today</div>";
 open.slice(0,3).forEach(function(t){var g=G(t.g);if(!g)return;h+='<div class="task"><input type="checkbox" data-a="chk" data-id="'+t.id+'" aria-label="Done"><div class="grow"><div class="tt">'+esc(t.t)+'</div><div class="sm mu">'+esc(path(g))+" · "+qp(t)+" XP"+rwl(t.id)+"</div></div></div>"});
@@ -191,6 +191,16 @@ function rlinks(r){return(r.links||[]).filter(function(l){return l.k==="g"?!!G(l
 function lstat(r,l){if(l.k==="g"){var g=G(l.id),s=sub(g);return{ok:!!g.achieved||s>=g.target,t:"Goal: "+g.t,p:g.achieved?1:Math.min(1,s/g.target),x:g.achieved?"achieved":s+"/"+g.target+" XP"}}
 var t=Tk(l.id),need=r.qn||1,got=Math.max(0,qdone(t)-(l.b||0));return{ok:got>=need,t:"Quest: "+t.t,p:Math.min(1,got/need),x:Math.min(got,need)+"/"+need+" times"}}
 function rstat(r){var ls=rlinks(r).map(function(l){return lstat(r,l)}),ok=ls.filter(function(x){return x.ok}).length;return{ls:ls,n:ls.length,ok:ok,open:ls.length>0&&ok===ls.length,p:ls.length?ls.reduce(function(a,x){return a+x.p},0)/ls.length:0}}
+var gst="open",gkd="all";
+function gform(){return'<form data-f="gripe"><input type="text" name="t" placeholder="What bugged you, or what would make life better?" required aria-label="New gripe"><div class="row"><button class="go" name="act" value="gripe" style="flex:1">😤 Gripe</button><button class="go alt" name="act" value="buy" style="flex:1">🛒 Want to buy</button></div></form>'}
+function gcard(g){return'<div class="card"><div class="row"><span>'+(g.k==="buy"?"🛒":"😤")+'</span><input type="text" class="grow" data-a="gt" data-id="'+g.id+'" value="'+wzv(g.t)+'" aria-label="Gripe"><button class="x" data-a="gdel" data-id="'+g.id+'" aria-label="Delete">✕</button></div><div class="sm mu">Added '+esc(g.d)+(g.solved?" · solved "+esc(g.solved):"")+'</div><textarea rows="2" data-a="gnote" data-id="'+g.id+'" placeholder="Possible solutions, links, prices…" aria-label="Solution notes">'+esc(g.n||"")+'</textarea><button class="go'+(g.solved?" alt":"")+'" style="margin-top:6px;width:100%" data-a="gsolve" data-id="'+g.id+'">'+(g.solved?"Reopen":"Mark solved")+"</button></div>"}
+function vGripes(){var all=S.gripes||[],kd=all.filter(function(g){return gkd==="all"||g.k===gkd}),op=kd.filter(function(g){return!g.solved}),dn=kd.filter(function(g){return g.solved}),
+ch=function(a,id,cur,l){return'<button class="chip'+(cur===id?" on":"")+'" data-a="'+a+'" data-id="'+id+'">'+l+"</button>"},
+h='<h2>Gripes</h2><p class="mu sm">Jot it down the moment something bugs you or you think of something you should buy. Look for fixes later.</p>'+gform()+
+'<div class="row" style="margin-top:10px">'+ch("gst","open",gst,"Open ("+op.length+")")+ch("gst","solved",gst,"Solved ("+dn.length+")")+'<span class="grow"></span>'+ch("gkd","all",gkd,"All")+ch("gkd","gripe",gkd,"😤")+ch("gkd","buy",gkd,"🛒")+"</div>",
+l=gst==="open"?op:dn;
+h+=l.length?l.map(gcard).join(""):'<p class="mu">'+(gst==="open"?"Nothing here. Enjoy it while it lasts.":"Nothing solved yet.")+"</p>";
+return h}
 var qedit="";
 function qform(t){var g=G(t.g);return'<form class="card" data-f="qedit" data-id="'+t.id+'"><label class="sm mu" for="qe_t">Quest</label><input id="qe_t" type="text" name="t" value="'+wzv(t.t)+'" required><label class="sm mu" for="qe_u">Link (optional)</label><input id="qe_u" type="text" inputmode="url" name="url" value="'+wzv(t.url)+'"><label class="sm mu" for="qe_s">Size</label><select id="qe_s" name="sz">'+szOpts(qp(t))+'</select><label class="sm mu" for="qe_g">Goal</label><select id="qe_g" name="g">'+opts().replace('value="'+t.g+'"','value="'+t.g+'" selected')+'</select><div class="row"><button class="go">Save</button><button type="button" class="go alt" data-a="qex">Cancel</button></div></form>'}
 function rwl(id){var n=rwTag("q",id);return n.length?" · 🎁 "+n.map(esc).join(", "):""}
@@ -334,6 +344,10 @@ else if(a==="dele")S.events=S.events.filter(function(e){return e.id!==id});
 else if(a==="wz"){wz={step:0,g:[],r:[]};render();window.scrollTo(0,0);return}
 else if(a==="claim"){var rw=S.rewards.filter(function(x){return x.id===id})[0];if(!rw||rw.claimed||!rstat(rw).open)return;rw.claimed=dk();rw.n=1}
 else if(a==="rwfor"){rwpre=id;S.tab="rewards"}
+else if(a==="gst"){gst=id}
+else if(a==="gkd"){gkd=id}
+else if(a==="gsolve"){var gg=S.gripes.filter(function(x){return x.id===id})[0];if(gg)gg.solved=gg.solved?null:dk()}
+else if(a==="gdel"){if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Delete?";return}S.gripes=S.gripes.filter(function(x){return x.id!==id})}
 else if(a==="qe"){qedit=id}
 else if(a==="qex"){qedit=""}
 else if(a==="ck"){startCk();return}
@@ -343,10 +357,11 @@ else if(a==="delr"){if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Del
 else return;
 save();render()});
 document.addEventListener("change",function(e){var b=e.target;
+if(b.dataset.a==="gt"){var gt=S.gripes.filter(function(x){return x.id===b.dataset.id})[0];if(gt&&b.value.trim()){gt.t=b.value.trim();save()}return}
 if(b.dataset.a==="tgt"){var tg=G(b.dataset.id);if(tg){tg.target=Math.max(10,+b.value||10);save();render()}return}
 if(b.dataset.a!=="chk")return;var t=S.tasks.filter(function(x){return x.id===b.dataset.id})[0],g=G(t.g),k=dk();
 if(t.done[k]){g.xp=Math.max(0,g.xp-award(t.done[k]));delete t.done[k]}else{t.done[k]=qp(t);g.xp+=qp(t)}save();render()});
-document.addEventListener("input",function(e){var b=e.target;if(b.dataset.a!=="rev")return;S.rev[S.sw]=S.rev[S.sw]||{};S.rev[S.sw][b.dataset.id]=b.value;save()});
+document.addEventListener("input",function(e){var b=e.target;if(b.dataset.a==="gnote"){var gn=S.gripes.filter(function(x){return x.id===b.dataset.id})[0];if(gn){gn.n=b.value;save()}return}if(b.dataset.a!=="rev")return;S.rev[S.sw]=S.rev[S.sw]||{};S.rev[S.sw][b.dataset.id]=b.value;save()});
 document.addEventListener("submit",function(e){e.preventDefault();var f=e.target,v=new FormData(f);
 if(f.dataset.f==="ck"){var cact=e.submitter&&e.submitter.value||"next";
 if(cact==="exit"){ck=null;render();window.scrollTo(0,0);return}
@@ -363,6 +378,7 @@ authMsg="";var p=mode==="up"?sb.auth.signUp({email:em,password:pw}):sb.auth.sign
 p.then(function(r){if(r.error){authMsg=r.error.message;showAuth()}else if(mode==="up"&&!r.data.session){authMsg="Check your email to confirm your account, then sign in.";showAuth()}});return}
 var id=Math.random().toString(36).slice(2,8);
 if(f.dataset.f==="goal"){var p2=v.get("p"),pg=p2&&G(p2),tier=!pg?"long":pg.tier==="long"?"medium":"short";S.goals.push({id:id,t:v.get("t"),tier:tier,p:p2,target:TGT[tier],xp:0})}
+else if(f.dataset.f==="gripe"){var gtx=wzs(v.get("t"));if(gtx){S.gripes.unshift({id:id,t:gtx,k:e.submitter&&e.submitter.value==="buy"?"buy":"gripe",d:dk(),n:"",solved:null});gst="open"}}
 else if(f.dataset.f==="qedit"){var qt=Tk(f.dataset.id);if(qt){qt.t=wzs(v.get("t"))||qt.t;qt.url=su(v.get("url"));qt.pts=QXP[v.get("sz")]||qp(qt);var ng=v.get("g");
 if(ng&&ng!==qt.g&&G(ng)){var earned=Object.keys(qt.done||{}).reduce(function(a,d){return a+award(qt.done[d])},0),og=G(qt.g);if(og)og.xp=Math.max(0,og.xp-earned);G(ng).xp+=earned;qt.g=ng;if(S.sprint.length&&S.sprint.indexOf(ng)<0)S.sprint.push(ng)}}qedit=""}
 else if(f.dataset.f==="rlink"){var rr=S.rewards.filter(function(x){return x.id===f.dataset.id})[0];if(rr){rr.links=mkLinks(v.getAll("lk"),rr.links);rr.qn=Math.max(1,+v.get("qn")||1)}}
