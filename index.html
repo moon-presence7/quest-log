@@ -31,7 +31,7 @@ h2{font:700 20px var(--hd);margin:18px 0 8px}
 .bar.ok i{background:var(--ok)}
 .mu{color:var(--mu)}.sm{font-size:13px}
 nav{display:flex;gap:6px;margin:12px 0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:4px 0}
-nav button{flex:1;padding:10px 4px;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:600 14px var(--hd);cursor:pointer}
+nav button{flex:1;padding:10px 2px;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:600 13px var(--hd);cursor:pointer}
 nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0}
 .row{display:flex;gap:8px;align-items:center}
@@ -41,7 +41,7 @@ nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .task a{flex:none;background:var(--ac);color:#fff;text-decoration:none;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600}
 .x{margin-left:auto;background:none;border:0;color:var(--mu);font-size:16px;cursor:pointer;padding:4px 8px}
 form{display:grid;gap:8px;background:var(--card);border:1px dashed var(--ac);border-radius:10px;padding:12px;margin:10px 0}
-input[type=text],input[type=url],input[type=email],input[type=password],select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input[type=text],input[type=url],input[type=email],input[type=password],input[type=date],select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
 .go{padding:10px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:700 15px var(--hd);cursor:pointer}
 .go.alt{background:none;border:2px solid var(--ac);color:var(--ac)}
 .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
@@ -51,6 +51,15 @@ input[type=text],input[type=url],input[type=email],input[type=password],select,t
 .chip{border:1px solid var(--ac);color:var(--ac);background:none;border-radius:20px;padding:4px 10px;font-size:13px;cursor:pointer}
 .chip.on{background:var(--ac);color:#fff}
 .err{color:#c0392b;font-size:14px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0}
+.ch{text-align:center;font-size:12px;color:var(--mu)}
+.cd{position:relative;aspect-ratio:1;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;cursor:pointer;font:inherit;font-size:14px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cd.td{border:2px solid var(--ac)}
+.cd.sel{background:var(--ac);color:#fff;border-color:var(--ac)}
+.cd.has{font-weight:700}
+.dot{font-style:normal;font-size:11px;background:var(--gold);color:#1b1838;border-radius:8px;padding:0 5px;line-height:15px;margin-top:2px}
+.ev{position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.cd.sel .ev{background:#fff}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -66,7 +75,7 @@ function fresh(){return{tab:"today",sprint:[],sw:"",rev:{},
 goals:[{id:"a",t:"Become fluent in Japanese",tier:"long",p:"",target:1000,xp:0},
 {id:"b",t:"Pass JLPT N4",tier:"medium",p:"a",target:300,xp:0},
 {id:"c",t:"Finish the N5 grammar deck",tier:"short",p:"b",target:100,xp:0}],
-tasks:[{id:"t1",g:"c",t:"Bunpro reviews",url:"https://bunpro.jp",done:{}}]}}
+tasks:[{id:"t1",g:"c",t:"Bunpro reviews",url:"https://bunpro.jp",done:{}}],events:[]}}
 var S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.goals)S=fresh();
@@ -93,18 +102,18 @@ function ensureWeek(){var w=dk(mon());if(S.sw!==w){S.sw=w;S.sprint=[]}}
 function doneOn(k){return S.tasks.filter(function(t){return t.done[k]}).length}
 function showAuth(){
 document.getElementById("app").innerHTML='<h2>Quest Log</h2><p class="mu">Sign in to load your goals on any device.</p><form data-f="auth"><input type="email" name="email" placeholder="Email" autocomplete="email" required><input type="password" name="pw" placeholder="Password (6+ characters)" autocomplete="current-password" minlength="6" required><button class="go" name="mode" value="in">Sign in</button><button class="go alt" name="mode" value="up">Create account</button><div class="err" role="alert">'+esc(authMsg)+'</div></form>'}
-function render(){if(!USER)return showAuth();ensureWeek();
+function render(){if(!USER)return showAuth();ensureWeek();if(!S.events)S.events=[];
 var tot=S.goals.filter(function(g){return!g.p}).reduce(function(a,g){return a+sub(g)},0),L=lv(tot,30),cur=30*Math.pow(L-1,2),nxt=30*L*L,
 h='<div class="hero"><div class="av">'+AV[Math.min(L-1,AV.length-1)]+'</div><div class="grow"><div class="t">Level '+L+' adventurer</div>'+bar((tot-cur)/(nxt-cur))+'<div class="sm mu">'+tot+' XP · '+(nxt-tot)+' to level '+(L+1)+' · 🔥 '+streak()+'-day streak · <span id="sync">'+esc(syncMsg)+'</span></div></div></div>',
-tabs=[["today","Today"],["goals","Goals"],["sprint","Sprint"],["hero","Hero"]];
+tabs=[["today","Today"],["goals","Goals"],["sprint","Sprint"],["cal","Calendar"],["hero","Hero"]];
 h+="<nav>"+tabs.map(function(t){return '<button data-a="tab" data-id="'+t[0]+'" class="'+(S.tab===t[0]?"on":"")+'">'+t[1]+"</button>"}).join("")+"</nav>";
-h+=({today:vToday,goals:vGoals,sprint:vSprint,hero:vHero}[S.tab])();
+h+=({today:vToday,goals:vGoals,sprint:vSprint,cal:vCal,hero:vHero}[S.tab]||vToday)();
 if(S.tab==="hero")h+='<h2>Back up your data</h2><p class="mu sm">Your data syncs automatically. This is an extra copy you can keep. To bring in data from another version, paste it into the box and tap Import.</p><textarea id="bk" rows="4">'+esc(JSON.stringify(S))+'</textarea><div class="row" style="margin-top:8px"><button class="go" data-a="cp">Copy</button><button class="go" data-a="imp">Import pasted data</button></div><h2>Account</h2><p class="mu sm">Signed in as '+esc(USER.email||"")+'</p><button class="go alt" data-a="out">Sign out</button>';
 var ae=document.activeElement,keep=ae&&ae.id;
 document.getElementById("app").innerHTML=h;
 if(keep){var e=document.getElementById(keep);if(e){e.focus()}}}
 function vToday(){var k=dk(),ts=S.tasks.filter(function(t){return!S.sprint.length||S.sprint.indexOf(t.g)>-1}),d=ts.filter(function(t){return t.done[k]}).length,
-h="<h2>Today’s quests</h2>"+(ts.length?bar(d/ts.length,"ok")+'<div class="sm mu">'+d+" of "+ts.length+" done · each quest is worth 10 XP"+(S.sprint.length?" · showing this week’s sprint goals":"")+"</div>":"");
+h=todayEv()+"<h2>Today’s quests</h2>"+(ts.length?bar(d/ts.length,"ok")+'<div class="sm mu">'+d+" of "+ts.length+" done · each quest is worth 10 XP"+(S.sprint.length?" · showing this week’s sprint goals":"")+"</div>":"");
 if(!ts.length)h+='<p class="mu">No quests yet. Add your first one below.</p>';
 ts.forEach(function(t){var g=G(t.g);if(!g)return;var u=su(t.url);h+='<div class="task '+(t.done[k]?"done":"")+'"><input type="checkbox" data-a="chk" data-id="'+t.id+'" aria-label="Done" '+(t.done[k]?"checked":"")+'><div class="grow"><div class="tt">'+esc(t.t)+'</div><div class="sm mu">'+esc(path(g))+"</div></div>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open</a>':"")+"</div>"});
 if(ts.length&&d===ts.length)h+='<div class="card">🎉 All quests complete. Come back tomorrow to keep your streak.</div>';
@@ -136,6 +145,27 @@ if(!any)h+='<p class="mu">Add a long-term goal to start leveling a stat.</p>';
 var b=S.goals.filter(function(g){return g.tier==="medium"&&sub(g)>=g.target});
 h+="<h2>Bosses defeated</h2>"+(b.length?b.map(function(g){return'<div class="card">🏆 '+esc(g.t)+"</div>"}).join(""):'<p class="mu">None yet. Fill a medium-term goal’s XP to defeat its boss.</p>');
 return h}
+var calM=null,calSel=null,MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function pad(n){return("0"+n).slice(-2)}
+function todayEv(){var k=dk(),es=S.events.filter(function(e){return e.d===k});
+return es.length?"<h2>Today’s events</h2>"+es.map(function(e){return'<div class="card">📅 '+esc(e.t)+"</div>"}).join(""):""}
+function vCal(){var now=new Date(),td=dk();if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);if(!calSel)calSel=td;
+var y=calM.getFullYear(),m=calM.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,nd=new Date(y,m+1,0).getDate(),i,
+h='<h2>Calendar</h2><div class="row" style="justify-content:space-between"><button class="chip" data-a="cprev">‹ Prev</button><b>'+MN[m]+" "+y+'</b><button class="chip" data-a="cnext">Next ›</button></div><div class="cal">';
+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(function(n){h+='<div class="ch">'+n+"</div>"});
+for(i=0;i<off;i++)h+="<div></div>";
+for(i=1;i<=nd;i++){var k=y+"-"+pad(m+1)+"-"+pad(i),n=doneOn(k),ev=S.events.filter(function(e){return e.d===k}).length;
+h+='<button class="cd'+(k===td?" td":"")+(k===calSel?" sel":"")+(n?" has":"")+'" data-a="cday" data-id="'+k+'" aria-label="'+MN[m]+" "+i+": "+n+" quests done, "+ev+' events">'+i+(n?'<i class="dot">'+n+"</i>":"")+(ev?'<em class="ev"></em>':"")+"</button>"}
+h+="</div>";
+var p=calSel.split("-"),lab=new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}),
+done=S.tasks.filter(function(t){return t.done[calSel]}),es=S.events.filter(function(e){return e.d===calSel});
+h+="<h2>"+esc(lab)+"</h2>";
+h+=es.map(function(e){var g=e.g&&G(e.g);return'<div class="card row">📅 <span class="grow">'+esc(e.t)+(g?'<div class="sm mu">'+esc(path(g))+"</div>":"")+'</span><button class="x" data-a="dele" data-id="'+e.id+'" aria-label="Delete event">✕</button></div>'}).join("");
+h+=done.length?done.map(function(t){var g=G(t.g);return'<div class="task"><span>✅</span><div class="grow"><div class="tt">'+esc(t.t)+'</div><div class="sm mu">'+esc(g?path(g):"")+"</div></div></div>"}).join(""):(es.length?"":'<p class="mu">Nothing logged for this day.</p>');
+h+='<h2>Add an event</h2><form data-f="event"><input type="text" name="t" placeholder="Event or deadline" required><input type="date" name="d" value="'+calSel+'" required><select name="g"><option value="">Not tied to a goal</option>'+opts()+'</select><button class="go">Add event</button></form>';
+var up=S.events.filter(function(e){return e.d>=td}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0}).slice(0,5);
+if(up.length)h+="<h2>Coming up</h2>"+up.map(function(e){return'<div class="card row"><span class="grow">'+esc(e.t)+'</span><span class="mu sm">'+esc(e.d)+"</span></div>"}).join("");
+return h}
 function del(id){kids(id).forEach(function(c){del(c.id)});S.goals=S.goals.filter(function(g){return g.id!==id});S.tasks=S.tasks.filter(function(t){return t.g!==id})}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b||b.type==="checkbox")return;var a=b.dataset.a,id=b.dataset.id;
 if(a==="tab")S.tab=id;
@@ -145,6 +175,10 @@ else if(a==="delt")S.tasks=S.tasks.filter(function(t){return t.id!==id});
 else if(a==="cp"){var q=document.getElementById("bk");q.select();try{document.execCommand("copy")}catch(x){}return}
 else if(a==="imp"){try{var o=JSON.parse(document.getElementById("bk").value);if(o&&o.goals&&o.tasks){o.sprint=o.sprint||[];o.rev=o.rev||{};o.sw=o.sw||"";o.tab="hero";S=o}else return}catch(x){return}}
 else if(a==="out"){clearTimeout(pending);sb.auth.signOut();return}
+else if(a==="cprev"){calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render();return}
+else if(a==="cnext"){calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render();return}
+else if(a==="cday"){calSel=id;render();return}
+else if(a==="dele")S.events=S.events.filter(function(e){return e.id!==id});
 else return;
 save();render()});
 document.addEventListener("change",function(e){var b=e.target;if(b.dataset.a!=="chk")return;var t=S.tasks.filter(function(x){return x.id===b.dataset.id})[0],g=G(t.g),k=dk();
@@ -156,6 +190,7 @@ authMsg="";var p=mode==="up"?sb.auth.signUp({email:em,password:pw}):sb.auth.sign
 p.then(function(r){if(r.error){authMsg=r.error.message;showAuth()}else if(mode==="up"&&!r.data.session){authMsg="Check your email to confirm your account, then sign in.";showAuth()}});return}
 var id=Math.random().toString(36).slice(2,8);
 if(f.dataset.f==="goal"){var p2=v.get("p"),pg=p2&&G(p2),tier=!pg?"long":pg.tier==="long"?"medium":"short";S.goals.push({id:id,t:v.get("t"),tier:tier,p:p2,target:TGT[tier],xp:0})}
+else if(f.dataset.f==="event"){var dp=String(v.get("d")).split("-");S.events.push({id:id,t:v.get("t"),d:v.get("d"),g:v.get("g")||""});calSel=v.get("d");calM=new Date(+dp[0],+dp[1]-1,1)}
 else{S.tasks.push({id:id,g:v.get("g"),t:v.get("t"),url:su(v.get("url")),done:{}});if(S.sprint.length&&S.sprint.indexOf(v.get("g"))<0)S.sprint.push(v.get("g"))}
 save();render()});
 function loadRemote(then){sb.from("quest_log").select("data,updated_at").maybeSingle().then(function(r){
