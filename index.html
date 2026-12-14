@@ -111,9 +111,9 @@ if(!S.onboarded&&!wz){if(isSample()||!S.goals.length){wz={step:0,g:[],r:[]}}else
 if(wz)return renderWiz();if(ck)return renderCk();
 var tot=S.goals.filter(function(g){return!g.p}).reduce(function(a,g){return a+sub(g)},0),L=lv(tot,LVK),cur=LVK*Math.pow(L-1,2),nxt=LVK*L*L,
 h='<div class="hero"><div class="av">'+AV[Math.min(L-1,AV.length-1)]+'</div><div class="grow"><div class="t">Level '+L+' adventurer</div>'+bar((tot-cur)/(nxt-cur))+'<div class="sm mu">'+tot+' XP earned · '+(nxt-tot)+' to level '+(L+1)+'</div><div class="sm mu">🔥 '+streak()+'-day streak · <span id="sync">'+esc(syncMsg)+'</span></div></div></div>',
-tabs=[["home","Home","🏠"],["today","Today","☀️"],["goals","Goals","🧭"],["sprint","Sprint","🏃"],["cal","Cal","🗓️"],["rewards","Rewards","🎁"],["gripes","Gripes","😤"],["hero","Hero","🧙"]];
+tabs=[["home","Home","🏠"],["coach","Coach","🎙️"],["today","Today","☀️"],["goals","Goals","🧭"],["sprint","Sprint","🏃"],["cal","Cal","🗓️"],["rewards","Rewards","🎁"],["gripes","Gripes","😤"],["hero","Hero","🧙"]];
 h+="<nav>"+tabs.map(function(t){return '<button data-a="tab" data-id="'+t[0]+'" class="'+(S.tab===t[0]?"on":"")+'"><span class="ic">'+t[2]+"</span>"+t[1]+"</button>"}).join("")+"</nav>";
-h+=({home:vHome,today:vToday,goals:vGoals,sprint:vSprint,cal:vCal,rewards:vRewards,gripes:vGripes,hero:vHero}[S.tab]||vHome)();
+h+=({home:vHome,today:vToday,goals:vGoals,sprint:vSprint,cal:vCal,rewards:vRewards,gripes:vGripes,coach:vCoach,hero:vHero}[S.tab]||vHome)();
 if(S.tab==="hero")h+='<h2>Back up your data</h2><p class="mu sm">Your data syncs automatically. This is an extra copy you can keep. To bring in data from another version, paste it into the box and tap Import.</p><textarea id="bk" rows="4">'+esc(JSON.stringify(S))+'</textarea><div class="row" style="margin-top:8px"><button class="go" data-a="cp">Copy</button><button class="go" data-a="imp">Import pasted data</button></div><h2>Check-in</h2><p class="mu sm">Review your existing goals one by one: keep, update, expand or archive them. Nothing is deleted.</p><button class="go" data-a="ck">Start check-in</button><h2>Guided setup</h2><p class="mu sm">Add brand-new goals, quests and rewards with the step-by-step walkthrough.</p><button class="go" data-a="wz">Start guided setup</button><h2>Account</h2><p class="mu sm">Signed in as '+esc(USER.email||"")+'</p><button class="go alt" data-a="out">Sign out</button>';
 var ae=document.activeElement,keep=ae&&ae.id;
 document.getElementById("app").innerHTML=h;var nv=document.querySelector("nav"),ob=nv&&nv.querySelector("button.on");if(ob)nv.scrollLeft=ob.offsetLeft-(nv.clientWidth-ob.offsetWidth)/2;
@@ -160,7 +160,7 @@ function guide(){return'<details class="card"><summary><b>How points work</b></s
 function todayTasks(){return S.tasks.filter(function(t){var g=G(t.g);return g&&!g.archived&&!t.archived&&(!S.sprint.length||S.sprint.indexOf(t.g)>-1)})}
 function secH(t,tab){return'<div class="row" style="justify-content:space-between"><h2>'+t+'</h2><button class="chip" data-a="tab" data-id="'+tab+'">View all</button></div>'}
 function vHome(){var k=dk(),h=rewardBanner()+ckNudge(),ts=todayTasks(),open=ts.filter(function(t){return!t.done[k]}).sort(function(a,b){return qp(b)-qp(a)}),d=ts.length-open.length,i;
-var go=S.gripes.filter(function(g){return!g.solved}).length;h+=secH("Gripes","gripes").replace("View all",go?"Open: "+go:"View all")+gform();h+=secH("Today","today");
+h+='<div class="card"><b>🎙️ Coach</b> <button class="chip" data-a="aim" data-id="morning">☀️ Morning</button> <button class="chip" data-a="aim" data-id="evening">🌙 Evening</button> <button class="chip" data-a="aim" data-id="weekly">🗓️ Weekly</button></div>';var go=S.gripes.filter(function(g){return!g.solved}).length;h+=secH("Gripes","gripes").replace("View all",go?"Open: "+go:"View all")+gform();h+=secH("Today","today");
 if(!ts.length)h+='<p class="mu">No quests yet. Add one on the Today tab.</p>';
 else{h+=bar(d/ts.length,"ok")+'<div class="sm mu">'+d+" of "+ts.length+" done · "+ptsOn(k)+" XP earned today</div>";
 open.slice(0,3).forEach(function(t){var g=G(t.g);if(!g)return;h+='<div class="task"><input type="checkbox" data-a="chk" data-id="'+t.id+'" aria-label="Done"><div class="grow"><div class="tt">'+esc(t.t)+'</div><div class="sm mu">'+esc(path(g))+" · "+qp(t)+" XP"+rwl(t.id)+"</div></div></div>"});
@@ -191,6 +191,60 @@ function rlinks(r){return(r.links||[]).filter(function(l){return l.k==="g"?!!G(l
 function lstat(r,l){if(l.k==="g"){var g=G(l.id),s=sub(g);return{ok:!!g.achieved||s>=g.target,t:"Goal: "+g.t,p:g.achieved?1:Math.min(1,s/g.target),x:g.achieved?"achieved":s+"/"+g.target+" XP"}}
 var t=Tk(l.id),need=r.qn||1,got=Math.max(0,qdone(t)-(l.b||0));return{ok:got>=need,t:"Quest: "+t.t,p:Math.min(1,got/need),x:Math.min(got,need)+"/"+need+" times"}}
 function rstat(r){var ls=rlinks(r).map(function(l){return lstat(r,l)}),ok=ls.filter(function(x){return x.ok}).length;return{ls:ls,n:ls.length,ok:ok,open:ls.length>0&&ok===ls.length,p:ls.length?ls.reduce(function(a,x){return a+x.p},0)/ls.length:0}}
+var ai={mode:(new Date().getHours()>=16?"evening":"morning"),busy:false,err:"",res:null,txt:"",done:""};
+var AIM={morning:["☀️","Morning","Talk through your day: what matters most, what you are dreading, anything new on your plate."],evening:["🌙","Evening","Tell it what you got done, what you skipped, and anything that bugged you today."],weekly:["🗓️","Weekly plan","Say what you want this week to be about. It will propose your sprint goals and quests."]};
+function aiCfg(){try{var o=JSON.parse(localStorage.getItem("qlgem")||"{}");return{k:o.k||"",m:o.m||"gemini-flash-latest"}}catch(e){return{k:"",m:"gemini-flash-latest"}}}
+function aiCtx(){var k=dk(),m=mon(),gs=S.goals.filter(function(g){return!g.archived}).map(function(g){return{id:g.id,title:g.t,level:g.tier,parent:g.p||null,xp:sub(g),target:g.target,achieved:!!g.achieved}}),
+ts=S.tasks.filter(function(t){var g=G(t.g);return g&&!g.archived&&!t.archived}).map(function(t){var n=0,i,d;for(i=0;i<7;i++){d=new Date();d.setDate(d.getDate()-i);if(t.done[dk(d)])n++}return{id:t.id,title:t.t,goal:t.g,xp:qp(t),doneToday:!!t.done[k],doneLast7Days:n}});
+return{today:k,weekday:new Date().toLocaleDateString("en-US",{weekday:"long"}),goals:gs,quests:ts,sprintGoalIds:S.sprint,openGripes:(S.gripes||[]).filter(function(g){return!g.solved}).map(function(g){return{id:g.id,text:g.t,kind:g.k}}),upcomingEvents:S.events.filter(function(e){return e.d>=k}).slice(0,10).map(function(e){return{title:e.t,date:e.d}})}}
+var AISYS="You are the coach inside a personal goal-tracking app. The user talks to you by voice dictation, so expect rambling, filler words and typos. Turn what they say into a short reply plus concrete proposed changes to their app data. Use ONLY ids that appear in the provided state; never invent ids. Reply with JSON only, shaped exactly as {\"reply\": string, \"actions\": [..]}. reply: second person, warm and brief (under 80 words), no markdown. actions: at most 12, each one of: {\"type\":\"add_quest\",\"goal\":<goal id>,\"title\":string,\"size\":\"s\"|\"m\"|\"l\",\"url\":optional string}, {\"type\":\"check_quest\",\"quest\":<quest id>} (mark done today), {\"type\":\"retire_quest\",\"quest\":<quest id>}, {\"type\":\"set_sprint\",\"goals\":[<goal ids>]} (the 1 to 3 goals to focus on this week), {\"type\":\"add_goal\",\"title\":string,\"parent\":optional goal id (not a level-short goal)}, {\"type\":\"add_gripe\",\"title\":string,\"kind\":\"gripe\"|\"buy\"} (something that bothers them, or something they should buy), {\"type\":\"solve_gripe\",\"id\":<gripe id>}, {\"type\":\"add_event\",\"title\":string,\"date\":\"YYYY-MM-DD\"}. Only propose what the user actually said or clearly implied; when unsure, leave the action out and mention it in the reply. Modes: morning = help them pick today's priorities, propose a few quests if something is missing. evening = mark what they say they finished with check_quest, capture complaints and wishes as gripes, note what was skipped. weekly = propose set_sprint and any missing quests for the week. Quest size: s = 5 minutes of effort, m = about 20 minutes, l = an hour or more.";
+function aiClean(raw){var out=[],ok=function(a,l){out.push({a:a,l:l})},k=dk();
+(raw||[]).slice(0,12).forEach(function(a){if(!a||typeof a!=="object")return;var ty=a.type,t=wzs(a.title).slice(0,120);
+if(ty==="add_quest"&&t&&G(a.goal)&&!G(a.goal).archived)ok({type:ty,goal:a.goal,title:t,size:QXP[a.size]?a.size:"m",url:su(a.url)},"Add quest “"+t+"” under “"+G(a.goal).t+"”");
+else if(ty==="check_quest"){var q=Tk(a.quest);if(q&&!q.done[k]&&!q.archived)ok({type:ty,quest:q.id},"Check off “"+q.t+"” for today")}
+else if(ty==="retire_quest"){var r=Tk(a.quest);if(r&&!r.archived)ok({type:ty,quest:r.id},"Retire quest “"+r.t+"”")}
+else if(ty==="set_sprint"&&a.goals&&a.goals.length){var ids=a.goals.filter(function(id,i){return G(id)&&!G(id).archived&&a.goals.indexOf(id)===i}).slice(0,4);if(ids.length)ok({type:ty,goals:ids},"Set sprint goals: "+ids.map(function(id){return G(id).t}).join(", "))}
+else if(ty==="add_goal"&&t){var pg=a.parent&&G(a.parent);if(pg&&(pg.archived||pg.tier==="short"))pg=null;ok({type:ty,title:t,parent:pg?pg.id:""},"Add goal “"+t+"”"+(pg?" under “"+pg.t+"”":""))}
+else if(ty==="add_gripe"&&t){var kd=a.kind==="buy"?"buy":"gripe";ok({type:ty,title:t,kind:kd},(kd==="buy"?"🛒 Want to buy: ":"😤 Gripe: ")+t)}
+else if(ty==="solve_gripe"){var gr=(S.gripes||[]).filter(function(x){return x.id===a.id&&!x.solved})[0];if(gr)ok({type:ty,id:gr.id},"Mark gripe solved: “"+gr.t+"”")}
+else if(ty==="add_event"&&t&&/^\d{4}-\d\d-\d\d$/.test(String(a.date)))ok({type:ty,title:t,date:a.date},"Add event “"+t+"” on "+a.date)});
+return out}
+function aiDo(a){var k=dk();
+if(a.type==="add_quest"){S.tasks.push({id:nid(),g:a.goal,t:a.title,url:a.url,pts:QXP[a.size]||10,done:{}})}
+else if(a.type==="check_quest"){var q=Tk(a.quest),g=q&&G(q.g);if(q&&g&&!q.done[k]){q.done[k]=qp(q);g.xp+=qp(q)}}
+else if(a.type==="retire_quest"){var r=Tk(a.quest);if(r)r.archived=1}
+else if(a.type==="set_sprint"){S.sprint=a.goals.slice()}
+else if(a.type==="add_goal"){addGoal(a.title,a.parent)}
+else if(a.type==="add_gripe"){S.gripes.unshift({id:nid(),t:a.title,k:a.kind,d:k,n:"",solved:null})}
+else if(a.type==="solve_gripe"){var gg=S.gripes.filter(function(x){return x.id===a.id})[0];if(gg)gg.solved=k}
+else if(a.type==="add_event"){S.events.push({id:nid(),t:a.title,d:a.date,g:""})}}
+function aiSend(){var c=aiCfg(),ta=document.getElementById("aitxt");if(ta)ai.txt=ta.value;
+if(!c.k){ai.err="Add your Gemini key first.";render();return}
+if(!wzs(ai.txt)){ai.err="Say or type something first.";render();return}
+ai.busy=true;ai.err="";ai.res=null;ai.done="";render();
+var body={systemInstruction:{parts:[{text:AISYS}]},contents:[{role:"user",parts:[{text:"Mode: "+ai.mode+"\n\nCurrent app state (JSON):\n"+JSON.stringify(aiCtx())+"\n\nWhat the user said:\n"+ai.txt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.4}};
+fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(c.m)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.k},body:JSON.stringify(body)})
+.then(function(r){return r.json().then(function(j){return{ok:r.ok,s:r.status,j:j}},function(){return{ok:false,s:r.status,j:{}}})})
+.then(function(o){ai.busy=false;
+if(!o.ok){var m=o.j&&o.j.error&&o.j.error.message||"";ai.err=o.s===429?"Gemini says you are out of free requests for now. Try again later.":o.s===404?"That model name was not found. Change the model in AI settings below.":(o.s===400||o.s===403)&&/key/i.test(m)?"Gemini rejected the key. Check it in AI settings below.":"Gemini error "+o.s+(m?": "+m.slice(0,160):"");render();return}
+var tx="";try{tx=o.j.candidates[0].content.parts.map(function(p){return p.text||""}).join("")}catch(e){}
+var d=null;try{d=JSON.parse(tx.replace(/^```(?:json)?\s*|\s*```$/g,""))}catch(e){}
+if(!d||typeof d.reply!=="string"){ai.err="I could not read the answer. Try again, maybe a bit shorter.";render();return}
+ai.res={reply:d.reply.slice(0,800),acts:aiClean(d.actions)};render()})
+.catch(function(){ai.busy=false;ai.err="Could not reach Gemini. Check your connection.";render()})}
+function vCoach(){var c=aiCfg(),m=AIM[ai.mode],
+h='<h2>Coach</h2><p class="mu sm">Talk or dictate once. It proposes changes, and nothing happens until you tap Apply.</p>';
+h+='<div class="row">'+Object.keys(AIM).map(function(id){return'<button class="chip'+(ai.mode===id?" on":"")+'" data-a="aim" data-id="'+id+'">'+AIM[id][0]+" "+AIM[id][1]+"</button>"}).join("")+"</div>";
+if(!c.k)h+='<div class="card">To use this you need a free Gemini key. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, sign in, create an API key, then paste it under “AI settings” below.</div>';
+h+='<textarea id="aitxt" rows="6" data-a="aitxt" placeholder="'+esc(m[2]+" Tip: tap the microphone on your keyboard to dictate.")+'" aria-label="What you want to tell the coach">'+esc(ai.txt)+"</textarea>";
+h+='<button class="go" style="width:100%;margin-top:6px" data-a="aisend"'+(ai.busy?" disabled":"")+">"+(ai.busy?"Thinking…":m[0]+" Send")+"</button>";
+if(ai.err)h+='<p class="err">'+esc(ai.err)+"</p>";
+if(ai.done)h+='<div class="card">✅ '+esc(ai.done)+"</div>";
+if(ai.res){h+='<div class="card rw">'+esc(ai.res.reply)+"</div>";
+if(ai.res.acts.length)h+='<form data-f="aiapply"><h2>Proposed changes</h2>'+ai.res.acts.map(function(x,i){return'<label class="ck"><input type="checkbox" name="ac" value="'+i+'" checked> '+esc(x.l)+"</label>"}).join("")+'<div class="row" style="margin-top:8px"><button class="go" style="flex:1">Apply selected</button><button type="button" class="go alt" data-a="aiclr">Dismiss</button></div></form>';
+else h+='<p class="mu sm">No changes proposed.</p><button class="chip" data-a="aiclr">Dismiss</button>'}
+h+='<details class="card" style="margin-top:12px"'+(c.k?"":" open")+'><summary><b>AI settings</b></summary><form data-f="aikey"><label class="sm mu" for="aik">Gemini API key (stays on this device only)</label><input id="aik" type="password" name="k" autocomplete="off" placeholder="'+(c.k?"Key saved. Paste a new one to replace it":"Paste your key")+'"><label class="sm mu" for="aim">Model</label><input id="aim" type="text" name="m" value="'+esc(c.m)+'"><button class="go">Save</button>'+(c.k?'<button type="button" class="go alt" data-a="aikeyrm">Remove key from this device</button>':"")+'</form><p class="sm mu">Your goals, quests and gripes are sent to Google whenever you tap Send. On the free tier, Google may use prompts to improve its products, so keep anything truly private out of it. The key is saved only in this browser, so paste it once on each device.</p></details>';
+return h}
 var gst="open",gkd="all";
 function gform(){return'<form data-f="gripe"><input type="text" name="t" placeholder="What bugged you, or what would make life better?" required aria-label="New gripe"><div class="row"><button class="go" name="act" value="gripe" style="flex:1">😤 Gripe</button><button class="go alt" name="act" value="buy" style="flex:1">🛒 Want to buy</button></div></form>'}
 function gcard(g){return'<div class="card"><div class="row"><span>'+(g.k==="buy"?"🛒":"😤")+'</span><input type="text" class="grow" data-a="gt" data-id="'+g.id+'" value="'+wzv(g.t)+'" aria-label="Gripe"><button class="x" data-a="gdel" data-id="'+g.id+'" aria-label="Delete">✕</button></div><div class="sm mu">Added '+esc(g.d)+(g.solved?" · solved "+esc(g.solved):"")+'</div><textarea rows="2" data-a="gnote" data-id="'+g.id+'" placeholder="Possible solutions, links, prices…" aria-label="Solution notes">'+esc(g.n||"")+'</textarea><button class="go'+(g.solved?" alt":"")+'" style="margin-top:6px;width:100%" data-a="gsolve" data-id="'+g.id+'">'+(g.solved?"Reopen":"Mark solved")+"</button></div>"}
@@ -344,6 +398,10 @@ else if(a==="dele")S.events=S.events.filter(function(e){return e.id!==id});
 else if(a==="wz"){wz={step:0,g:[],r:[]};render();window.scrollTo(0,0);return}
 else if(a==="claim"){var rw=S.rewards.filter(function(x){return x.id===id})[0];if(!rw||rw.claimed||!rstat(rw).open)return;rw.claimed=dk();rw.n=1}
 else if(a==="rwfor"){rwpre=id;S.tab="rewards"}
+else if(a==="aim"){ai.mode=id;ai.res=null;ai.err="";ai.done="";S.tab="coach"}
+else if(a==="aisend"){aiSend();return}
+else if(a==="aiclr"){ai.res=null;ai.err=""}
+else if(a==="aikeyrm"){try{localStorage.removeItem("qlgem")}catch(x){}}
 else if(a==="gst"){gst=id}
 else if(a==="gkd"){gkd=id}
 else if(a==="gsolve"){var gg=S.gripes.filter(function(x){return x.id===id})[0];if(gg)gg.solved=gg.solved?null:dk()}
@@ -361,7 +419,7 @@ if(b.dataset.a==="gt"){var gt=S.gripes.filter(function(x){return x.id===b.datase
 if(b.dataset.a==="tgt"){var tg=G(b.dataset.id);if(tg){tg.target=Math.max(10,+b.value||10);save();render()}return}
 if(b.dataset.a!=="chk")return;var t=S.tasks.filter(function(x){return x.id===b.dataset.id})[0],g=G(t.g),k=dk();
 if(t.done[k]){g.xp=Math.max(0,g.xp-award(t.done[k]));delete t.done[k]}else{t.done[k]=qp(t);g.xp+=qp(t)}save();render()});
-document.addEventListener("input",function(e){var b=e.target;if(b.dataset.a==="gnote"){var gn=S.gripes.filter(function(x){return x.id===b.dataset.id})[0];if(gn){gn.n=b.value;save()}return}if(b.dataset.a!=="rev")return;S.rev[S.sw]=S.rev[S.sw]||{};S.rev[S.sw][b.dataset.id]=b.value;save()});
+document.addEventListener("input",function(e){var b=e.target;if(b.dataset.a==="aitxt"){ai.txt=b.value;return}if(b.dataset.a==="gnote"){var gn=S.gripes.filter(function(x){return x.id===b.dataset.id})[0];if(gn){gn.n=b.value;save()}return}if(b.dataset.a!=="rev")return;S.rev[S.sw]=S.rev[S.sw]||{};S.rev[S.sw][b.dataset.id]=b.value;save()});
 document.addEventListener("submit",function(e){e.preventDefault();var f=e.target,v=new FormData(f);
 if(f.dataset.f==="ck"){var cact=e.submitter&&e.submitter.value||"next";
 if(cact==="exit"){ck=null;render();window.scrollTo(0,0);return}
@@ -378,6 +436,8 @@ authMsg="";var p=mode==="up"?sb.auth.signUp({email:em,password:pw}):sb.auth.sign
 p.then(function(r){if(r.error){authMsg=r.error.message;showAuth()}else if(mode==="up"&&!r.data.session){authMsg="Check your email to confirm your account, then sign in.";showAuth()}});return}
 var id=Math.random().toString(36).slice(2,8);
 if(f.dataset.f==="goal"){var p2=v.get("p"),pg=p2&&G(p2),tier=!pg?"long":pg.tier==="long"?"medium":"short";S.goals.push({id:id,t:v.get("t"),tier:tier,p:p2,target:TGT[tier],xp:0})}
+else if(f.dataset.f==="aikey"){var cf=aiCfg(),nk=wzs(v.get("k"))||cf.k,nm=wzs(v.get("m"))||"gemini-flash-latest";try{localStorage.setItem("qlgem",JSON.stringify({k:nk,m:nm}))}catch(x){}ai.err="";return render()}
+else if(f.dataset.f==="aiapply"){var pick=v.getAll("ac").map(Number),n=0;(ai.res?ai.res.acts:[]).forEach(function(x,i){if(pick.indexOf(i)>-1){aiDo(x.a);n++}});ai.done="Applied "+n+" change"+(n===1?"":"s")+".";ai.res=null;ai.txt=""}
 else if(f.dataset.f==="gripe"){var gtx=wzs(v.get("t"));if(gtx){S.gripes.unshift({id:id,t:gtx,k:e.submitter&&e.submitter.value==="buy"?"buy":"gripe",d:dk(),n:"",solved:null});gst="open"}}
 else if(f.dataset.f==="qedit"){var qt=Tk(f.dataset.id);if(qt){qt.t=wzs(v.get("t"))||qt.t;qt.url=su(v.get("url"));qt.pts=QXP[v.get("sz")]||qp(qt);var ng=v.get("g");
 if(ng&&ng!==qt.g&&G(ng)){var earned=Object.keys(qt.done||{}).reduce(function(a,d){return a+award(qt.done[d])},0),og=G(qt.g);if(og)og.xp=Math.max(0,og.xp-earned);G(ng).xp+=earned;qt.g=ng;if(S.sprint.length&&S.sprint.indexOf(ng)<0)S.sprint.push(ng)}}qedit=""}
