@@ -232,11 +232,21 @@ var d=null;try{d=JSON.parse(tx.replace(/^```(?:json)?\s*|\s*```$/g,""))}catch(e)
 if(!d||typeof d.reply!=="string"){ai.err="I could not read the answer. Try again, maybe a bit shorter.";render();return}
 ai.res={reply:d.reply.slice(0,800),acts:aiClean(d.actions)};render()})
 .catch(function(){ai.busy=false;ai.err="Could not reach Gemini. Check your connection.";render()})}
+function aiOpen(){var k=dk(),ts=todayTasks(),dn=ts.filter(function(t){return t.done[k]}),op=ts.filter(function(t){return!t.done[k]}),nm=function(a){return a.slice(0,3).map(function(t){return"“"+esc(t.t)+"”"}).join(", ")+(a.length>3?" and "+(a.length-3)+" more":"")},intro,qs,i,wx=0,days=0,m=mon();
+if(ai.mode==="morning"){intro="Good morning. "+(ts.length?"You have "+ts.length+" quest"+(ts.length===1?"":"s")+" today: "+nm(op.length?op:ts)+".":"You have no quests lined up for today yet.");
+qs=["What is the one thing that would make today a win?","Is anything new, urgent or worrying you?","How is your energy, and should I lighten or add to the list?"]}
+else if(ai.mode==="evening"){intro="Let’s wrap up the day. "+(ts.length?"You checked off "+dn.length+" of "+ts.length+(op.length?"; still open: "+nm(op)+".":". Nice, that is all of them."):"You had no quests today.");
+qs=["What did you actually get done, including things that are not on the list?","What got in the way of anything you skipped?","What bugged you today, or what do you wish you had?","What should tomorrow start with?"]}
+else{for(i=0;i<7;i++){var d=new Date(m);d.setDate(m.getDate()-7+i);var pp=ptsOn(dk(d));wx+=pp;if(pp)days++}
+var sg=S.sprint.map(function(id){return G(id)}).filter(Boolean);
+intro="Time to plan the week. Last week you earned "+wx+" XP on "+days+" day"+(days===1?"":"s")+". "+(sg.length?"Current sprint goals: "+sg.map(function(g){return esc(g.t)}).join(", ")+".":"No sprint goals are set yet.");
+qs=["What do you want this week to be about?","What deadlines, events or appointments are coming up?","What slipped last week that still matters?","How much time and energy do you realistically have?"]}
+return'<div class="card"><div class="sm">'+intro+'</div><div class="sm mu" style="margin-top:6px">To get started, answer any of these:</div><ul class="sm" style="margin:4px 0 0 18px;padding:0">'+qs.map(function(q){return"<li>"+q+"</li>"}).join("")+"</ul></div>"}
 function vCoach(){var c=aiCfg(),m=AIM[ai.mode],
 h='<h2>Coach</h2><p class="mu sm">Talk or dictate once. It proposes changes, and nothing happens until you tap Apply.</p>';
 h+='<div class="row">'+Object.keys(AIM).map(function(id){return'<button class="chip'+(ai.mode===id?" on":"")+'" data-a="aim" data-id="'+id+'">'+AIM[id][0]+" "+AIM[id][1]+"</button>"}).join("")+"</div>";
 if(!c.k)h+='<div class="card">To use this you need a free Gemini key. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, sign in, create an API key, then paste it under “AI settings” below.</div>';
-h+='<textarea id="aitxt" rows="6" data-a="aitxt" placeholder="'+esc(m[2]+" Tip: tap the microphone on your keyboard to dictate.")+'" aria-label="What you want to tell the coach">'+esc(ai.txt)+"</textarea>";
+h+=aiOpen()+'<textarea id="aitxt" rows="6" data-a="aitxt" placeholder="Tap the microphone on your keyboard and just talk." aria-label="What you want to tell the coach">'+esc(ai.txt)+"</textarea>";
 h+='<button class="go" style="width:100%;margin-top:6px" data-a="aisend"'+(ai.busy?" disabled":"")+">"+(ai.busy?"Thinking…":m[0]+" Send")+"</button>";
 if(ai.err)h+='<p class="err">'+esc(ai.err)+"</p>";
 if(ai.done)h+='<div class="card">✅ '+esc(ai.done)+"</div>";
