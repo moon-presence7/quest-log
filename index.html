@@ -26,6 +26,11 @@ h2{font:700 20px var(--hd);margin:18px 0 8px}
 .av{font-size:44px;line-height:1;width:64px;height:64px;display:grid;place-items:center;background:var(--bg);border-radius:12px}
 .hero .t{font:700 18px var(--hd)}
 .grow{flex:1;min-width:0}
+.gt{margin:8px 0 8px 0;border-left:3px solid var(--c,#888);padding-left:10px}
+.gt .gt{margin-left:4px}
+.gn{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.qc{display:inline-block;font-size:11px;border:1px solid var(--bd);border-radius:10px;padding:1px 8px;margin:3px 4px 0 0;background:var(--card)}
+.qc.dn{opacity:.5;text-decoration:line-through}
 .bar{height:10px;background:var(--bg);border-radius:6px;overflow:hidden;margin:6px 0 3px}
 .bar i{display:block;height:100%;background:var(--gold);border-radius:6px;transition:width .4s}
 .bar.ok i{background:var(--ok)}
@@ -131,8 +136,9 @@ var gr=rwTag("g",g.id),h='<div class="card" style="margin-left:'+d*14+'px"><div 
 ts.forEach(function(t){if(qedit===t.id){h+=qform(t);return}var u=su(t.url);var tr=rwTag("q",t.id);h+='<div class="row sm" style="margin-top:6px">• '+esc(t.t)+(u?' <a href="'+esc(u)+'" target="_blank" rel="noopener">link</a>':"")+(repLabel(t)?' <span class="mu">↻ '+repLabel(t)+"</span>":"")+(tr.length?' <span class="mu">🎁 '+tr.map(esc).join(", ")+'</span>':"")+'<button class="chip" data-a="qe" data-id="'+t.id+'" aria-label="Edit quest">✏️</button><button class="chip" data-a="rwfor" data-id="q:'+t.id+'" aria-label="Add reward to quest">🎁</button><button class="x" data-a="delt" data-id="'+t.id+'" aria-label="Delete task">✕</button></div>'});
 h+="</div>";kids(g.id).filter(function(c){return!c.archived}).forEach(function(c){h+=node(c,d+1)});return h}
 function opts(){return S.goals.filter(function(g){return!g.archived}).map(function(g){return'<option value="'+g.id+'">'+esc(path(g))+"</option>"}).join("")}
-function vGoals(){var h='<div class="row" style="justify-content:space-between"><h2>Goal ladder</h2><button class="chip" data-a="ck">Review goals</button></div>';
-S.goals.filter(function(g){return!g.p&&!g.archived}).forEach(function(g){h+=node(g,0)});
+function vGoals(){var h='<div class="row" style="justify-content:space-between"><h2>Goal ladder</h2><button class="chip" data-a="ck">Review goals</button></div><div class="row"><button class="chip'+(gview==="map"?" on":"")+'" data-a="gv" data-id="map">🗺️ Map</button><button class="chip'+(gview==="edit"?" on":"")+'" data-a="gv" data-id="edit">✏️ Edit</button></div>';
+if(gview==="map")h+='<p class="mu sm">Each colour is one big goal. Under it are its milestones, first steps and quests (pills). Switch to Edit to change things.</p>'+gmapAll(false);
+else S.goals.filter(function(g){return!g.p&&!g.archived}).forEach(function(g){h+=node(g,0)});
 var ar=S.goals.filter(function(g){return g.archived&&(!g.p||!G(g.p)||!G(g.p).archived)}),rq=S.tasks.filter(function(t){return t.archived===1&&G(t.g)&&!G(t.g).archived});
 if(ar.length||rq.length)h+='<details class="card"><summary><b>Archived ('+(ar.length+rq.length)+')</b></summary>'+ar.map(function(g){return'<div class="row" style="margin-top:8px"><span class="grow">'+ICON[g.tier]+" "+esc(g.t)+'</span><button class="chip" data-a="rst" data-id="'+g.id+'">Restore</button></div>'}).join("")+rq.map(function(t){return'<div class="row" style="margin-top:8px"><span class="grow">• '+esc(t.t)+'</span><button class="chip" data-a="rstt" data-id="'+t.id+'">Restore</button></div>'}).join("")+"</details>";
 h+='<h2>Add a goal</h2><form data-f="goal"><input type="text" name="t" placeholder="Goal name" required><select name="p"><option value="">Long-term goal (top of the ladder)</option>'+opts()+'</select><button class="go">Add goal</button></form>';
@@ -312,24 +318,32 @@ if(!open.length)h+='<p class="mu">No rewards waiting. Add one below.</p>';
 if(own.length)h+="<h2>Claimed</h2>"+own.map(function(r){return'<div class="card row">✅ <span class="grow">'+esc(r.t)+'</span><span class="mu sm">'+esc(r.claimed)+'</span><button class="x" data-a="delr" data-id="'+r.id+'" aria-label="Delete reward">✕</button></div>'}).join("");
 h+='<h2>Add a reward</h2><form data-f="reward"><input type="text" name="t" placeholder="Reward, e.g. a movie night" required aria-label="Reward"><div class="sm mu">What is it for? Tick one or more goals or quests.</div>'+lpick(rwpre?[rwpre]:[],1)+'<button class="go">Add reward</button></form>'+guide();
 return h}
+var COL=["#6d4aff","#e08a00","#1f9d6b","#d6457a","#2f86d6","#8a6d3b"],gview="map";
+function gchips(g){var k=dk(),ts=S.tasks.filter(function(t){return t.g===g.id&&!t.archived});return ts.length?"<div>"+ts.map(function(t){return'<span class="qc'+(t.done[k]?" dn":"")+'">'+esc(t.t)+(repLabel(t)?" ↻":"")+"</span>"}).join("")+"</div>":g.tier==="short"?'<div class="sm mu">No quests yet</div>':""}
+function gmap(g,c,m){var s=sub(g),p=g.achieved?1:Math.min(1,s/g.target),id=g.id,h='<div class="gt" style="--c:'+COL[c%COL.length]+'"><div class="gn"><b class="grow">'+ICON[g.tier]+" "+esc(g.t)+'</b><span class="sm mu">'+(g.achieved?"🏆 ":Math.round(p*100)+"% · ")+s+"/"+g.target+" XP</span></div>"+bar(p)+gchips(g);
+if(m){h+='<select name="st_'+id+'" aria-label="Status of '+esc(g.t)+'" style="margin-top:6px"><option value="keep"'+(g.achieved?"":" selected")+'>Keep going</option><option value="achieved"'+(g.achieved?" selected":"")+'>Achieved</option><option value="archive">Archive (and everything under it)</option></select><details><summary class="sm mu">Edit…</summary><label class="sm mu">Name</label><input type="text" name="t_'+id+'" value="'+wzv(g.t)+'"><label class="sm mu">Target XP</label><input type="number" name="tg_'+id+'" value="'+g.target+'" min="10" step="10">'+
+(g.tier==="short"?"":'<input type="text" name="nm_'+id+'" placeholder="Add a '+(g.tier==="long"?"milestone":"first step")+' under this" aria-label="New sub-goal">')+'<input type="text" name="nq_'+id+'" placeholder="Add a quest" aria-label="New quest">'+SZ.replace('name="sz"','name="nz_'+id+'"')+'<select name="nr_'+id+'" aria-label="Repeats">'+REP.filter(function(x){return x[0]!=="custom"}).map(function(x){return'<option value="'+x[0]+'">Repeats: '+x[1]+"</option>"}).join("")+'</select><input type="text" inputmode="url" name="nu_'+id+'" placeholder="Quest link (optional)" aria-label="Quest link"></details>'}
+kids(g.id).filter(function(x){return!x.archived}).forEach(function(ch){h+=gmap(ch,c,m)});return h+"</div>"}
+function gmapAll(m){var rs=S.goals.filter(function(g){return!g.p&&!g.archived});return rs.length?rs.map(function(g,i){return gmap(g,i,m)}).join(""):'<p class="mu">No goals yet.</p>'}
 var ck=null,TN={long:"Big goal",medium:"Milestone",short:"First step"};
 function szOpts(cur){return[["s","Small, 5 XP"],["m","Medium, 10 XP"],["l","Large, 25 XP"]].map(function(o){return'<option value="'+o[0]+'"'+(QXP[o[0]]===cur?" selected":"")+">"+o[1]+"</option>"}).join("")}
 function archGoal(id,on){var g=G(id);if(!g)return;if(on)g.archived=true;else delete g.archived;kids(id).forEach(function(c){archGoal(c.id,on)});S.tasks.forEach(function(t){if(t.g!==id)return;if(on){if(!t.archived)t.archived=2}else if(t.archived===2)delete t.archived})}
 function ckOrder(){var o=[];function walk(g){if(g.archived)return;o.push(g.id);kids(g.id).forEach(walk)}S.goals.filter(function(g){return!g.p}).forEach(walk);return o}
-function startCk(){ck={i:0,seq:["intro","reflect"].concat(ckOrder().map(function(id){return"g:"+id}),["quests","rewards","sprint","plan","sum"]),log:[],ref:null,intent:""};wz=null;S.tab="coach";render();window.scrollTo(0,0)}
+function startCk(){ck={i:0,o:ckOrder(),seq:["intro","reflect","goals","quests","rewards","sprint","plan","sum"],log:[],ref:null,intent:""};wz=null;S.tab="coach";render();window.scrollTo(0,0)}
 function ckNudge(){var ago=S.lastCheckin?(Date.now()-new Date(S.lastCheckin+"T00:00:00").getTime())/864e5:999;
 return S.goals.length&&ago>=7?'<div class="card">🧭 Time for your weekly check-in? Look back at last week, review your goals and plan the days ahead. <button class="chip" data-a="ck">Start check-in</button></div>':""}
 function ckDays(n,from){var out=[],i,d;for(i=0;i<n;i++){d=new Date();d.setDate(d.getDate()+from+i);out.push(d)}return out}
 function ckApply(key,v){var L=ck.log;
 if(key==="reflect"){ck.ref={well:wzs(v.get("well")),hard:wzs(v.get("hard")),change:wzs(v.get("change"))}}
-else if(key.indexOf("g:")===0){var g=G(key.slice(2));if(!g)return;var t=wzs(v.get("t"))||g.t,tg=Math.max(10,+v.get("target")||g.target),s=v.get("status")||"keep";
+else if(key==="goals"){var gone={};ck.o.forEach(function(id){var g=G(id);if(!g||g.archived||gone[id])return;var f=function(n){return v.get(n+"_"+id)};
+var t=wzs(f("t"))||g.t,tg=Math.max(10,+f("tg")||g.target),st=f("st")||"keep";
 if(t!==g.t){L.push("Renamed “"+g.t+"” to “"+t+"”");g.t=t}
 if(tg!==g.target){g.target=tg;L.push("Changed the target of “"+g.t+"” to "+tg+" XP")}
-if(s==="keep"){if(g.archived){archGoal(g.id,false);L.push("Restored “"+g.t+"”")}if(g.achieved){delete g.achieved;L.push("Reopened “"+g.t+"”")}}
-else if(s==="achieved"){if(!g.achieved){g.achieved=dk();L.push("Marked “"+g.t+"” as achieved")}}
-else if(s==="archive"){if(!g.archived){archGoal(g.id,true);L.push("Archived “"+g.t+"”")}}
-if(!g.archived){var nm=wzs(v.get("nm"));if(nm&&g.tier!=="short"){addGoal(nm,g.id);L.push("Added “"+nm+"” under “"+g.t+"”")}
-var nq=wzs(v.get("nq"));if(nq){var nt={id:nid(),g:g.id,t:nq,url:su(v.get("nu")),pts:QXP[v.get("nz")]||10,done:{}};repSet(nt,v.get("nr"),[],dk());S.tasks.push(nt);L.push("Added quest “"+nq+"”"+(nt.rep?" ("+repLabel(nt)+")":""))}}}
+if(st==="achieved"){if(!g.achieved){g.achieved=dk();L.push("Marked “"+g.t+"” as achieved")}}
+else if(st==="archive"){archGoal(g.id,true);L.push("Archived “"+g.t+"”");(function mk(x){kids(x).forEach(function(c){gone[c.id]=1;mk(c.id)})})(g.id)}
+else if(g.achieved){delete g.achieved;L.push("Reopened “"+g.t+"”")}
+if(!g.archived){var nm=wzs(f("nm"));if(nm&&g.tier!=="short"){addGoal(nm,g.id);L.push("Added “"+nm+"” under “"+g.t+"”")}
+var nq=wzs(f("nq"));if(nq){var nt={id:nid(),g:g.id,t:nq,url:su(f("nu")),pts:QXP[f("nz")]||10,done:{}};repSet(nt,f("nr"),[],dk());S.tasks.push(nt);L.push("Added quest “"+nq+"”"+(nt.rep?" ("+repLabel(nt)+")":""))}}})}
 else if(key==="quests"){S.tasks.forEach(function(t){var g=G(t.g);if(t.archived||!g||g.archived)return;var nv=v.get("qn_"+t.id);if(nv===null)return;nv=wzs(nv)||t.t;var sz=QXP[v.get("qs_"+t.id)]||qp(t);
 if(nv!==t.t){L.push("Renamed quest “"+t.t+"”");t.t=nv}
 if(sz!==qp(t)){t.pts=sz;L.push("Resized quest “"+t.t+"” to "+sz+" XP")}
@@ -350,21 +364,14 @@ h='<div class="hero"><div class="av">🧭</div><div class="grow"><div class="t">
 bk='<button class="go alt" name="act" value="back" formnovalidate>Back</button>',
 ex='<button class="go alt" name="act" value="exit" formnovalidate>Exit</button>',
 nx='<div class="row">'+bk+'<button class="go" name="act" value="next" style="flex:1">Next</button></div>'+ex,
-gn=ck.seq.filter(function(x){return x.indexOf("g:")===0}).length,gi=ck.seq.slice(0,ck.i).filter(function(x){return x.indexOf("g:")===0}).length+1;
+gn=ck.o.length;
 if(key==="intro"){var lq=S.tasks.filter(function(t){var g=G(t.g);return!t.archived&&g&&!g.archived}).length,lr=S.rewards.filter(function(r){return!r.claimed}).length;
 h+='<h2>Let’s set up your week</h2><div class="card">This takes about 10 minutes and works without AI. We will:<ol><li>Look back at last week: what went well and what did not.</li><li>Review your '+gn+" goal"+(gn===1?"":"s")+" (keep, rename, mark achieved, or archive).</li><li>Tidy your "+lq+" quest"+(lq===1?"":"s")+" and set which ones repeat on which days.</li><li>Check your "+lr+" reward"+(lr===1?"":"s")+".</li><li>Pick this week’s sprint goals.</li><li>Plan tomorrow and the days ahead.</li></ol>Nothing is deleted. Archived goals keep their XP."+(S.lastCheckin?'<div class="sm mu">Last check-in: '+esc(S.lastCheckin)+"</div>":"")+'</div><form data-f="ck"><button class="go" name="act" value="next">Start</button>'+ex+"</form>"}
 else if(key==="reflect"){var wx=0,days=0,qd=0,i,d;for(i=1;i<=7;i++){d=new Date();d.setDate(d.getDate()-i);var kk=dk(d),pp=ptsOn(kk);wx+=pp;if(pp)days++;S.tasks.forEach(function(t){if(t.done[kk])qd++})}
 var r=ck.ref||{};
 h+='<h2>Looking back</h2><div class="card">Last 7 days: <b>'+wx+" XP</b>, "+qd+" quest check-off"+(qd===1?"":"s")+" on "+days+" active day"+(days===1?"":"s")+".</div>"+
 '<form data-f="ck"><label class="sm mu" for="rw1">What went well last week?</label><textarea id="rw1" name="well" rows="3">'+esc(r.well||"")+'</textarea><label class="sm mu" for="rw2">What did not go well, or got in your way?</label><textarea id="rw2" name="hard" rows="3">'+esc(r.hard||"")+'</textarea><label class="sm mu" for="rw3">What will you do differently this week?</label><textarea id="rw3" name="change" rows="3">'+esc(r.change||"")+"</textarea>"+nx+"</form>"}
-else if(key.indexOf("g:")===0){var g=G(key.slice(2));
-if(!g){h+='<form data-f="ck">'+nx+"</form>"}
-else{var s=sub(g),nt=S.tasks.filter(function(t){return t.g===g.id&&!t.archived}).length,cur=g.archived?"archive":g.achieved?"achieved":"keep";
-h+="<h2>"+ICON[g.tier]+" "+TN[g.tier]+" "+gi+" of "+gn+'</h2><div class="card"><b>'+esc(g.t)+'</b><div class="sm mu">'+esc(path(g))+"</div>"+bar(Math.min(1,s/g.target))+'<div class="sm mu">'+s+"/"+g.target+" XP · "+nt+" quest"+(nt===1?"":"s")+(g.archived?" · archived":"")+"</div></div>"+
-'<form data-f="ck"><label class="sm mu" for="cs">Is this still valid?</label><select id="cs" name="status"><option value="keep"'+(cur==="keep"?" selected":"")+'>Yes, keep working on it</option><option value="achieved"'+(cur==="achieved"?" selected":"")+'>I achieved it</option><option value="archive"'+(cur==="archive"?" selected":"")+'>No longer relevant, archive it</option></select>'+
-'<label class="sm mu" for="ct">Name</label><input id="ct" type="text" name="t" value="'+wzv(g.t)+'" required><label class="sm mu" for="cg">Target XP</label><input id="cg" type="number" name="target" value="'+g.target+'" min="10" step="10">'+
-'<div class="sm mu">Expand on it (optional)</div>'+(g.tier==="short"?"":'<input type="text" name="nm" placeholder="'+(g.tier==="long"?"Add a milestone for the next few months":"Add a first step for the next 1–2 weeks")+'" aria-label="New sub-goal">')+
-'<input type="text" name="nq" placeholder="Add a quest" aria-label="New quest">'+SZ.replace('name="sz"','name="nz"')+'<select name="nr" aria-label="Repeats">'+REP.filter(function(x){return x[0]!=="custom"}).map(function(x){return'<option value="'+x[0]+'">Repeats: '+x[1]+"</option>"}).join("")+'</select><input type="text" inputmode="url" name="nu" placeholder="Quest link (optional)" aria-label="Quest link">'+nx+"</form>"}}
+else if(key==="goals"){h+='<h2>Your goals</h2><p class="mu sm">Each colour is one big goal, with its milestones, first steps and quests underneath. Everything is set to Keep going. Only change a status where something is different. Tap “Edit…” to rename, retarget or add something under a goal.</p><form data-f="ck">'+gmapAll(true)+nx+"</form>"}
 else if(key==="quests"){var qs=S.tasks.filter(function(t){var g=G(t.g);return!t.archived&&g&&!g.archived});
 h+='<h2>Your quests</h2><p class="mu sm">Rename, resize, retire, or change how often each one repeats.</p><form data-f="ck">'+(qs.length?qs.map(function(t){return'<div class="card"><div class="sm mu">'+esc(path(G(t.g)))+'</div><input type="text" name="qn_'+t.id+'" value="'+wzv(t.t)+'" aria-label="Quest name"><div class="row"><select name="qs_'+t.id+'" aria-label="Quest size">'+szOpts(qp(t))+'</select><select name="qa_'+t.id+'" aria-label="Keep or retire"><option value="keep">Keep</option><option value="retire">Retire</option></select></div><select name="qr_'+t.id+'" aria-label="Repeats"><option value="keep">Repeats: '+esc(repLabel(t)||"every day")+' (keep)</option>'+REP.filter(function(x){return x[0]!=="custom"}).map(function(x){return'<option value="'+x[0]+'">'+x[1]+"</option>"}).join("")+"</select></div>"}).join(""):'<p class="mu">No quests to review.</p>')+nx+"</form>"}
 else if(key==="rewards"){var rs=S.rewards.filter(function(r){return!r.claimed});
@@ -445,6 +452,7 @@ else if(a==="dele")S.events=S.events.filter(function(e){return e.id!==id});
 else if(a==="wz"){wz={step:0,g:[],r:[]};render();window.scrollTo(0,0);return}
 else if(a==="claim"){var rw=S.rewards.filter(function(x){return x.id===id})[0];if(!rw||rw.claimed||!rstat(rw).open)return;rw.claimed=dk();rw.n=1}
 else if(a==="rwfor"){rwpre=id;S.tab="rewards"}
+else if(a==="gv"){gview=id}
 else if(a==="aitog"){ai.show=!ai.show}
 else if(a==="aim"){ai.show=true;ai.mode=id;ai.res=null;ai.err="";ai.done="";S.tab="coach"}
 else if(a==="aisend"){aiSend();return}
@@ -475,7 +483,6 @@ ckApply(ck.seq[ck.i],v);
 if(cact==="finish"||cact==="newgoals"){var rf=ck.ref||{};if(rf.well||rf.hard||rf.change||ck.intent){(S.reviews=S.reviews||[]).unshift({d:dk(),well:rf.well||"",hard:rf.hard||"",change:rf.change||"",intent:ck.intent||""})}
 S.lastCheckin=dk();ck=null;if(cact==="newgoals")wz={step:0,g:[],r:[]};S.tab="home";save();render();window.scrollTo(0,0);return}
 var dir=cact==="back"?-1:1;ck.i=Math.max(0,Math.min(ck.seq.length-1,ck.i+dir));
-while(ck.i>0&&ck.i<ck.seq.length-1&&ck.seq[ck.i].indexOf("g:")===0&&(!G(ck.seq[ck.i].slice(2))||G(ck.seq[ck.i].slice(2)).archived))ck.i+=dir;
 save();render();window.scrollTo(0,0);return}
 if(f.dataset.f==="wz"){var act=e.submitter&&e.submitter.value||"next";if(act==="skip"){wzSkip();return}
 wzCollect(wz.step,v);if(act==="finish"){wzFinish();return}
