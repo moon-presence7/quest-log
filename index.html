@@ -193,22 +193,24 @@ var t=Tk(l.id),need=r.qn||1,got=Math.max(0,qdone(t)-(l.b||0));return{ok:got>=nee
 function rstat(r){var ls=rlinks(r).map(function(l){return lstat(r,l)}),ok=ls.filter(function(x){return x.ok}).length;return{ls:ls,n:ls.length,ok:ok,open:ls.length>0&&ok===ls.length,p:ls.length?ls.reduce(function(a,x){return a+x.p},0)/ls.length:0}}
 var ai={mode:(new Date().getHours()>=16?"evening":"morning"),busy:false,err:"",res:null,txt:"",done:""};
 var AIM={morning:["☀️","Morning","Talk through your day: what matters most, what you are dreading, anything new on your plate."],evening:["🌙","Evening","Tell it what you got done, what you skipped, and anything that bugged you today."],weekly:["🗓️","Weekly plan","Say what you want this week to be about. It will propose your sprint goals and quests."]};
-function aiCfg(){try{var o=JSON.parse(localStorage.getItem("qlgem")||"{}");return{k:o.k||"",m:o.m||"gemini-flash-latest"}}catch(e){return{k:"",m:"gemini-flash-latest"}}}
+function aiCfg(){try{var o=JSON.parse(localStorage.getItem("qlgem")||"{}");return{k:String(o.k||"").replace(/[^\x21-\x7e]/g,""),m:String(o.m||"gemini-flash-latest").trim()}}catch(e){return{k:"",m:"gemini-flash-latest"}}}
 function aiCtx(){var k=dk(),m=mon(),gs=S.goals.filter(function(g){return!g.archived}).map(function(g){return{id:g.id,title:g.t,level:g.tier,parent:g.p||null,xp:sub(g),target:g.target,achieved:!!g.achieved}}),
 ts=S.tasks.filter(function(t){var g=G(t.g);return g&&!g.archived&&!t.archived}).map(function(t){var n=0,i,d;for(i=0;i<7;i++){d=new Date();d.setDate(d.getDate()-i);if(t.done[dk(d)])n++}return{id:t.id,title:t.t,goal:t.g,xp:qp(t),doneToday:!!t.done[k],doneLast7Days:n}});
 return{today:k,weekday:new Date().toLocaleDateString("en-US",{weekday:"long"}),goals:gs,quests:ts,sprintGoalIds:S.sprint,openGripes:(S.gripes||[]).filter(function(g){return!g.solved}).map(function(g){return{id:g.id,text:g.t,kind:g.k}}),upcomingEvents:S.events.filter(function(e){return e.d>=k}).slice(0,10).map(function(e){return{title:e.t,date:e.d}})}}
 var AISYS="You are the coach inside a personal goal-tracking app. The user talks to you by voice dictation, so expect rambling, filler words and typos. Turn what they say into a short reply plus concrete proposed changes to their app data. Use ONLY ids that appear in the provided state; never invent ids. Reply with JSON only, shaped exactly as {\"reply\": string, \"actions\": [..]}. reply: second person, warm and brief (under 80 words), no markdown. actions: at most 12, each one of: {\"type\":\"add_quest\",\"goal\":<goal id>,\"title\":string,\"size\":\"s\"|\"m\"|\"l\",\"url\":optional string}, {\"type\":\"check_quest\",\"quest\":<quest id>} (mark done today), {\"type\":\"retire_quest\",\"quest\":<quest id>}, {\"type\":\"set_sprint\",\"goals\":[<goal ids>]} (the 1 to 3 goals to focus on this week), {\"type\":\"add_goal\",\"title\":string,\"parent\":optional goal id (not a level-short goal)}, {\"type\":\"add_gripe\",\"title\":string,\"kind\":\"gripe\"|\"buy\"} (something that bothers them, or something they should buy), {\"type\":\"solve_gripe\",\"id\":<gripe id>}, {\"type\":\"add_event\",\"title\":string,\"date\":\"YYYY-MM-DD\"}. Only propose what the user actually said or clearly implied; when unsure, leave the action out and mention it in the reply. Modes: morning = help them pick today's priorities, propose a few quests if something is missing. evening = mark what they say they finished with check_quest, capture complaints and wishes as gripes, note what was skipped. weekly = propose set_sprint and any missing quests for the week. Quest size: s = 5 minutes of effort, m = about 20 minutes, l = an hour or more.";
 function aiClean(raw){var out=[],ok=function(a,l){out.push({a:a,l:l})},k=dk();
-(raw||[]).slice(0,12).forEach(function(a){if(!a||typeof a!=="object")return;var ty=a.type,t=wzs(a.title).slice(0,120);
+(Array.isArray(raw)?raw:[]).slice(0,12).forEach(function(a){try{aiOne(a)}catch(e){}});
+return out;
+function aiOne(a){if(!a||typeof a!=="object")return;var ty=a.type,t=wzs(a.title).slice(0,120),gl=function(x){x=Array.isArray(x)?x:x?[x]:[];return x.map(function(y){return y&&typeof y==="object"?y.id:y}).filter(function(y){return typeof y==="string"})};
 if(ty==="add_quest"&&t&&G(a.goal)&&!G(a.goal).archived)ok({type:ty,goal:a.goal,title:t,size:QXP[a.size]?a.size:"m",url:su(a.url)},"Add quest “"+t+"” under “"+G(a.goal).t+"”");
 else if(ty==="check_quest"){var q=Tk(a.quest);if(q&&!q.done[k]&&!q.archived)ok({type:ty,quest:q.id},"Check off “"+q.t+"” for today")}
 else if(ty==="retire_quest"){var r=Tk(a.quest);if(r&&!r.archived)ok({type:ty,quest:r.id},"Retire quest “"+r.t+"”")}
-else if(ty==="set_sprint"&&a.goals&&a.goals.length){var ids=a.goals.filter(function(id,i){return G(id)&&!G(id).archived&&a.goals.indexOf(id)===i}).slice(0,4);if(ids.length)ok({type:ty,goals:ids},"Set sprint goals: "+ids.map(function(id){return G(id).t}).join(", "))}
+else if(ty==="set_sprint"&&gl(a.goals||a.goal).length){var al=gl(a.goals||a.goal),ids=al.filter(function(id,i){return G(id)&&!G(id).archived&&al.indexOf(id)===i}).slice(0,4);if(ids.length)ok({type:ty,goals:ids},"Set sprint goals: "+ids.map(function(id){return G(id).t}).join(", "))}
 else if(ty==="add_goal"&&t){var pg=a.parent&&G(a.parent);if(pg&&(pg.archived||pg.tier==="short"))pg=null;ok({type:ty,title:t,parent:pg?pg.id:""},"Add goal “"+t+"”"+(pg?" under “"+pg.t+"”":""))}
 else if(ty==="add_gripe"&&t){var kd=a.kind==="buy"?"buy":"gripe";ok({type:ty,title:t,kind:kd},(kd==="buy"?"🛒 Want to buy: ":"😤 Gripe: ")+t)}
 else if(ty==="solve_gripe"){var gr=(S.gripes||[]).filter(function(x){return x.id===a.id&&!x.solved})[0];if(gr)ok({type:ty,id:gr.id},"Mark gripe solved: “"+gr.t+"”")}
-else if(ty==="add_event"&&t&&/^\d{4}-\d\d-\d\d$/.test(String(a.date)))ok({type:ty,title:t,date:a.date},"Add event “"+t+"” on "+a.date)});
-return out}
+else if(ty==="add_event"&&t&&/^\d{4}-\d\d-\d\d$/.test(String(a.date)))ok({type:ty,title:t,date:a.date},"Add event “"+t+"” on "+a.date)}
+}
 function aiDo(a){var k=dk();
 if(a.type==="add_quest"){S.tasks.push({id:nid(),g:a.goal,t:a.title,url:a.url,pts:QXP[a.size]||10,done:{}})}
 else if(a.type==="check_quest"){var q=Tk(a.quest),g=q&&G(q.g);if(q&&g&&!q.done[k]){q.done[k]=qp(q);g.xp+=qp(q)}}
@@ -231,7 +233,7 @@ var tx="";try{tx=o.j.candidates[0].content.parts.map(function(p){return p.text||
 var d=null;try{d=JSON.parse(tx.replace(/^```(?:json)?\s*|\s*```$/g,""))}catch(e){}
 if(!d||typeof d.reply!=="string"){ai.err="I could not read the answer. Try again, maybe a bit shorter.";render();return}
 ai.res={reply:d.reply.slice(0,800),acts:aiClean(d.actions)};render()})
-.catch(function(){ai.busy=false;ai.err="Could not reach Gemini. Check your connection.";render()})}
+.catch(function(e){ai.busy=false;ai.err=(e&&e.name==="TypeError"&&/fetch|network|load/i.test(e.message||"")?"Could not reach Gemini. Check your connection, or turn off any content blocker for this site.":"Something went wrong reading the answer.")+" ("+String(e&&e.message||e).slice(0,140)+")";render()})}
 function aiOpen(){var k=dk(),ts=todayTasks(),dn=ts.filter(function(t){return t.done[k]}),op=ts.filter(function(t){return!t.done[k]}),nm=function(a){return a.slice(0,3).map(function(t){return"“"+esc(t.t)+"”"}).join(", ")+(a.length>3?" and "+(a.length-3)+" more":"")},intro,qs,i,wx=0,days=0,m=mon();
 if(ai.mode==="morning"){intro="Good morning. "+(ts.length?"You have "+ts.length+" quest"+(ts.length===1?"":"s")+" today: "+nm(op.length?op:ts)+".":"You have no quests lined up for today yet.");
 qs=["What is the one thing that would make today a win?","Is anything new, urgent or worrying you?","How is your energy, and should I lighten or add to the list?"]}
@@ -446,7 +448,7 @@ authMsg="";var p=mode==="up"?sb.auth.signUp({email:em,password:pw}):sb.auth.sign
 p.then(function(r){if(r.error){authMsg=r.error.message;showAuth()}else if(mode==="up"&&!r.data.session){authMsg="Check your email to confirm your account, then sign in.";showAuth()}});return}
 var id=Math.random().toString(36).slice(2,8);
 if(f.dataset.f==="goal"){var p2=v.get("p"),pg=p2&&G(p2),tier=!pg?"long":pg.tier==="long"?"medium":"short";S.goals.push({id:id,t:v.get("t"),tier:tier,p:p2,target:TGT[tier],xp:0})}
-else if(f.dataset.f==="aikey"){var cf=aiCfg(),nk=wzs(v.get("k"))||cf.k,nm=wzs(v.get("m"))||"gemini-flash-latest";try{localStorage.setItem("qlgem",JSON.stringify({k:nk,m:nm}))}catch(x){}ai.err="";return render()}
+else if(f.dataset.f==="aikey"){var cf=aiCfg(),nk=String(v.get("k")||"").replace(/[^\x21-\x7e]/g,"")||cf.k,nm=wzs(v.get("m"))||"gemini-flash-latest";try{localStorage.setItem("qlgem",JSON.stringify({k:nk,m:nm}))}catch(x){}ai.err="";return render()}
 else if(f.dataset.f==="aiapply"){var pick=v.getAll("ac").map(Number),n=0;(ai.res?ai.res.acts:[]).forEach(function(x,i){if(pick.indexOf(i)>-1){aiDo(x.a);n++}});ai.done="Applied "+n+" change"+(n===1?"":"s")+".";ai.res=null;ai.txt=""}
 else if(f.dataset.f==="gripe"){var gtx=wzs(v.get("t"));if(gtx){S.gripes.unshift({id:id,t:gtx,k:e.submitter&&e.submitter.value==="buy"?"buy":"gripe",d:dk(),n:"",solved:null});gst="open"}}
 else if(f.dataset.f==="qedit"){var qt=Tk(f.dataset.id);if(qt){qt.t=wzs(v.get("t"))||qt.t;qt.url=su(v.get("url"));qt.pts=QXP[v.get("sz")]||qp(qt);var ng=v.get("g");
