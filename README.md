@@ -1,3 +1,4 @@
-# Quest Log
+# LifeOS
+Personal scheduling assistant, habit tracker and gym log. Static page on GitHub Pages, synced with Supabase (table `lifeos`).
 
-Gamified life-goals planner: goal ladder, sprints, daily quests, RPG levels. Static site (index.html) with Supabase for login and sync.
+The original Quest Log lives at `/v1/` and on branch `v1-archive`.
