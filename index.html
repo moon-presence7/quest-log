@@ -89,10 +89,35 @@ details>summary{cursor:pointer}
 svg text{fill:var(--mu);font-size:10px}
 .err{color:var(--bad);font-size:14px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+.ib{width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--ac);font:700 15px inherit;cursor:pointer;padding:0}
+.ib:hover{background:var(--soft)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+#modal[hidden],#toast[hidden]{display:none}
+#modal .box{background:var(--card);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px 28px}
+@media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:16px}}
+#modal h3{margin:16px 0 4px;font-size:15px}#modal h2{margin:0 0 4px}#modal p,#modal li{font-size:14px;margin:4px 0}#modal ul{padding-left:18px;margin:4px 0}
+#modal kbd,#modal code{background:var(--soft);border-radius:5px;padding:1px 6px;font-size:13px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0));background:#20242c;color:#fff;border-radius:10px;padding:10px 14px;z-index:40;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw}
+#toast button{background:none;border:0;color:#8fb4ff;font:700 14px inherit;cursor:pointer;padding:0}
+.bk{border:2px dashed transparent;border-radius:14px;padding:2px;margin-bottom:6px;transition:.12s}
+.bk.over{border-color:var(--ac);background:var(--soft)}
+.tc[draggable=true]{cursor:grab}.tc.drag{opacity:.45}
+.bkh{display:flex;align-items:center;gap:8px;margin:14px 2px 6px}.bkh h2{margin:0}.bkh .n{background:var(--soft);border-radius:999px;padding:1px 9px;font-size:12px;color:var(--mu)}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--mu);padding:5px 10px;font:600 12px inherit;cursor:pointer;border-right:1px solid var(--bd)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--ac);color:#fff}
+.tipbar{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.addbtn{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;border:1.5px dashed var(--bd);background:none;color:var(--ac);border-radius:12px;padding:11px;font:600 14px inherit;cursor:pointer;margin:8px 0}
+.addbtn:hover{background:var(--soft)}
+.rm{color:var(--bad)}
+.wh .plus{float:right;border:0;background:rgba(255,255,255,.25);color:inherit;border-radius:5px;width:20px;height:20px;line-height:18px;cursor:pointer;padding:0;font-weight:700}
+.wcol:not(:has(.td)) .wh .plus{background:var(--soft);color:var(--ac)}
 </style>
 </head>
 <body>
-<div id="wrap"><header class="top"><b>LifeOS</b><span class="mu sm" id="sync"></span></header><div id="app"></div></div>
+<div id="wrap"><header class="top"><b>LifeOS</b><span class="row"><span class="mu sm" id="sync"></span><button class="ib" id="help" type="button" aria-label="How to use LifeOS" title="How to use LifeOS">?</button></span></header><div id="app"></div></div>
+<div id="modal" hidden></div><div id="toast" hidden></div>
 <div id="bar" hidden><div class="in"><div id="reply" hidden></div><form id="cmd" class="row"><input type="text" id="cmdin" placeholder="Tell LifeOS what you want to do…" autocomplete="off" aria-label="Tell LifeOS"><button class="btn" aria-label="Send">Send</button></form></div></div>
 <script>
 "use strict";
@@ -203,7 +228,7 @@ var R=[[/\b(clean|laundr|dish|vacuum|tidy|organi[sz]|trash|declutter|unpack|wash
 [/\b(work|report|meeting|presentation|project)/,"work",null,function(l){return 60}]];
 for(var i=0;i<R.length;i++){if(R[i][0].test(l)){return{c:R[i][1],loc:R[i][2],d:R[i][3](l)}}}
 return{c:"home",d:30,loc:null}}
-function newTask(o){return{id:uid(),t:o.t,c:o.c||"home",p:o.p||2,dur:o.dur||30,due:o.due||null,from:o.from||null,loc:o.loc||null,rec:o.rec||null,pref:o.pref||null,pins:o.fixed!=null?[{d:o.due||o.from||today(),s:o.fixed,len:o.dur||30}]:[],done:null,spent:0,hist:[],carry:0,created:Date.now(),note:""}}
+function newTask(o){return{id:uid(),t:o.t,c:o.c||"home",p:o.p||2,dur:o.dur||30,due:o.due||null,from:o.from||null,loc:o.loc||null,rec:o.rec||null,pref:o.pref||null,pins:o.fixed!=null?[{d:o.due||o.from||today(),s:o.fixed,len:o.dur||30}]:[],done:null,spent:0,hist:[],carry:0,created:Date.now(),note:"",bl:!!o.bl,win:o.win||null}}
 /* ---------- day model ---------- */
 function typeFor(k){return S.types[S.cfg.dayType[dow(k)]]||{n:"Day",blocks:[]}}
 function staticItems(k){var t=typeFor(k),items=t.blocks.map(function(b){return{kind:"block",id:b.id,t:b.t,s:b.s,e:b.e,c:b.c,flex:!!b.flex,h:b.h,gym:!!b.gym,work:!!b.work,sleep:!!b.sleep}});
@@ -229,7 +254,7 @@ var HORIZON=21;
 function recurringInstances(){var td=today(),k,i;for(i=0;i<14;i++){k=addD(td,i);S.rec.forEach(function(r){if(r.dow!==dow(k))return;if(S.tasks.some(function(t){return t.rid===r.id&&t.from===k}))return;S.tasks.push({id:uid(),rid:r.id,t:r.t,c:r.c,p:2,dur:r.dur,due:k,from:k,loc:null,rec:null,pref:null,pins:[],done:null,spent:0,hist:[],carry:0,created:Date.now()+i,note:""})})}}
 function cloneSt(st){var W={},C={},L={};for(var k in st.win){W[k]=st.win[k].map(function(x){return[x[0],x[1]]});C[k]=st.cap[k];L[k]={cats:Object.assign({},st.load[k].cats),locs:Object.assign({},st.load[k].locs)}}return{win:W,cap:C,load:L,days:st.days}}
 function placeTask(t,parts,st,td,partial){var rem=remainingMin(t),len=ceil5(rem/parts),pre=t.loc?S.cfg.travel:0,need=len+pre+S.cfg.gap,days=st.days,
-last=t.due&&t.due<days[days.length-1]?t.due:days[days.length-1],first=t.from&&t.from>td?t.from:td,c=cloneSt(st),used={},slots=[],pi;
+last=t.due&&t.due<days[days.length-1]?t.due:days[days.length-1],first=t.from&&t.from>td?t.from:td;if(t.win){if(t.win[0]>first)first=t.win[0];if(t.win[1]<last)last=t.win[1]}var c=cloneSt(st),used={},slots=[],pi;
 var rng=t.pref==="evening"?[1020,1440]:t.pref==="afternoon"?[720,1020]:t.pref==="morning"?[360,720]:null;
 for(pi=0;pi<parts;pi++){var best=null,pass,idx;
 for(pass=0;pass<2&&!best;pass++){var ok=0;for(idx=0;idx<days.length;idx++){var k=days[idx];if(k<first||k>last)continue;if(parts>1&&used[k]&&pass===0)continue;if(pass===0&&c.cap[k]<len)continue;
@@ -246,16 +271,16 @@ c.win[best.k]=subtract(c.win[best.k],[[s3,s3+pre+len+S.cfg.gap]]);c.cap[best.k]=
 return{slots:slots,st:c}}
 function plan(){var td=today(),old=S.slots||[];S.warn=[];recurringInstances();
 old.forEach(function(s){var t=S.tasks.filter(function(x){return x.id===s.task})[0];if(t&&!t.done&&!s.pin&&s.d<td&&t.carriedOn!==td){t.carry=(t.carry||0)+1;t.carriedOn=td}});
-S.tasks.forEach(function(t){if(t.done)return;var np=[];(t.pins||[]).forEach(function(p){if(p.d<td||(p.d===td&&p.s+p.len<nowMin()-30)){if(t.carriedOn!==td){t.carry=(t.carry||0)+1;t.carriedOn=td}}else np.push(p)});t.pins=np});
+S.tasks.forEach(function(t){if(t.win&&t.win[1]<td)t.win=null;if(t.done||t.bl)return;var np=[];(t.pins||[]).forEach(function(p){if(p.d<td||(p.d===td&&p.s+p.len<nowMin()-30)){if(t.carriedOn!==td){t.carry=(t.carry||0)+1;t.carriedOn=td}}else np.push(p)});t.pins=np});
 var days=[],i;for(i=0;i<HORIZON;i++)days.push(addD(td,i));
 var st={win:{},cap:{},load:{},days:days},slots=[];
 days.forEach(function(k){var pins=pinSlots(k);pins.forEach(function(p){slots.push(p)});st.win[k]=dayWindows(k,pins);var used=pins.reduce(function(a,p){return a+p.len},0)+S.dslots.filter(function(d){return d.d===k}).reduce(function(a,d){return a+d.len},0);st.cap[k]=Math.max(0,S.cfg.maxTask-used);st.load[k]={cats:{},locs:{}};pins.forEach(function(p){var t=T(p.task);if(t){st.load[k].cats[t.c]=1;if(t.loc)st.load[k].locs[t.loc]=1}})});
-var todo=S.tasks.filter(function(t){return!t.done&&remainingMin(t)>0}).sort(function(a,b){var da=a.due||"9999",db=b.due||"9999";return da<db?-1:da>db?1:b.p-a.p||b.dur-a.dur||a.created-b.created});
+var todo=S.tasks.filter(function(t){return!t.done&&!t.bl&&remainingMin(t)>0}).sort(function(a,b){var da=a.due||"9999",db=b.due||"9999";return da<db?-1:da>db?1:b.p-a.p||b.dur-a.dur||a.created-b.created});
 todo.forEach(function(t){var rem=remainingMin(t),base=Math.max(1,Math.ceil(rem/S.cfg.chunk)),r=null,p;
 for(p=base;p<=base+3&&!r;p++){if(Math.ceil(rem/p)<20&&p>base)break;r=placeTask(t,p,st,td,false)}
 if(r){st=r.st;r.slots.forEach(function(x){slots.push(x)});return}
 var part=placeTask(t,base,st,td,true);if(part&&part.slots.length){st=part.st;part.slots.forEach(function(x){slots.push(x)})}
-var first=t.from&&t.from>td?t.from:td,last=t.due&&t.due<days[days.length-1]?t.due:days[days.length-1],free=0,placed=part?part.slots.reduce(function(a,x){return a+x.len},0):0;
+var first=t.from&&t.from>td?t.from:td,last=t.due&&t.due<days[days.length-1]?t.due:days[days.length-1],free=0;if(t.win){if(t.win[0]>first)first=t.win[0];if(t.win[1]<last)last=t.win[1]}var placed=part?part.slots.reduce(function(a,x){return a+x.len},0):0;
 days.forEach(function(k){if(k>=first&&k<=last)free+=Math.min(st.cap[k],st.win[k].reduce(function(a,x){return a+x[1]-x[0]},0))});
 var nx=null,need=Math.ceil(rem/base)+(t.loc?S.cfg.travel:0)+S.cfg.gap;days.forEach(function(k){if(!nx&&t.due&&k>t.due&&st.win[k].some(function(x){return x[1]-x[0]>=need}))nx=k});
 var alt=[];if(nx)alt.push("Move the deadline to "+niceDate(nx));alt.push("Free up time in a flexible block before "+(t.due?niceDate(t.due):"then"));if(rem>45)alt.push("Shorten the estimate ("+fdur(rem)+")");alt.push("Raise your daily task limit in Setup");
@@ -274,6 +299,7 @@ function completeSlot(sid){var s=slotOf(sid),t=s&&T(s.task);if(!s||!t)return;S.d
 if(s.pin){(t.pins||[]).splice(s.pi,1)}if(t.spent>=t.dur-4){t.done=today();t.pins=[];spawnNext(t)}}
 function undoDslot(id){var d=S.dslots.filter(function(x){return x.id===id})[0];if(!d)return;S.dslots=S.dslots.filter(function(x){return x.id!==id});var t=T(d.task);if(t){t.spent=Math.max(0,t.spent-d.len);if(t.done){t.done=null}for(var i=t.hist.length-1;i>=0;i--)if(t.hist[i].d===d.d){t.hist.splice(i,1);break}}}
 function reopenTask(t){S.dslots.filter(function(d){return d.task===t.id}).forEach(function(d){S.dslots=S.dslots.filter(function(x){return x.id!==d.id})});t.done=null;t.spent=0;t.hist=[]}
+function setBucket(t,b){var td=today();t.pins=[];S.slots=S.slots.filter(function(s){return s.task!==t.id});if(b==="bl"){t.bl=true;t.win=null}else{t.bl=false;t.win=b==="today"?[td,td]:[td,addD(td,6)]}}
 function delTask(id){S.tasks=S.tasks.filter(function(t){return t.id!==id});S.slots=S.slots.filter(function(s){return s.task!==id})}
 function moveSlot(sid,k,s){var sl=slotOf(sid),t=sl&&T(sl.task);if(!t)return;s=Math.max(0,Math.min(1440-sl.len,Math.round(s/5)*5));
 if(sl.pin){t.pins[sl.pi]={d:k,s:s,len:sl.len}}else{t.pins=(t.pins||[]);t.pins.push({d:k,s:s,len:sl.len})}}
@@ -373,7 +399,7 @@ function freeGaps(k,from){var it=dayItems(k).filter(function(i){return!i.flex&&!
 /* sleep/wind-down boundary */var sl=staticItems(k).filter(function(i){return i.sleep||/wind/i.test(i.t)}).map(function(i){return i.s}).sort(function(a,b){return a-b})[0];if(sl){gaps=gaps.map(function(g){return[g[0],Math.min(g[1],sl)]}).filter(function(g){return g[1]-g[0]>=15})}return gaps}
 /* ---------- UI state ---------- */
 var UI={mv:null,sum:null,gymSum:null,planRes:null,revWk:"this",open:{}};
-var TABS=[["today","Today"],["week","Week"],["tasks","Tasks"],["habits","Habits"],["gym","Gym"],["review","Plan & Review"],["setup","Setup"]];
+var TABS=[["today","Today"],["week","Week"],["tasks","Tasks"],["habits","Habits"],["gym","Gym"],["review","Review"],["setup","Setup"]];
 function pbar(p){return'<div class="pbar"><i style="width:'+Math.round(Math.max(0,Math.min(1,p))*100)+'%"></i></div>'}
 function tag(t,c){return'<span class="tag'+(c?" "+c:"")+'">'+esc(t)+"</span>"}
 function catSel(name,cur){return'<select name="'+name+'">'+Object.keys(CATS).map(function(c){return'<option value="'+c+'"'+(c===cur?" selected":"")+">"+CATS[c][0]+"</option>"}).join("")+"</select>"}
@@ -382,6 +408,20 @@ if(h.kind==="check")return'<input type="checkbox" data-a="hc" data-id="'+h.id+'"
 if(h.kind==="count")return'<span class="row"><input type="number" min="0" data-a="hn" data-id="'+h.id+'" data-d="'+k+'" value="'+(v==null?"":v)+'" placeholder="0" aria-label="'+esc(h.t)+' count" style="width:74px"> <span class="sm mu">/ '+h.target+'</span><button class="btn sm alt" data-a="hfull" data-id="'+h.id+'" data-d="'+k+'">All</button></span>';
 return'<span class="row"><input type="number" min="0" data-a="hn" data-id="'+h.id+'" data-d="'+k+'" value="'+(v==null?"":v)+'" placeholder="left" aria-label="'+esc(h.t)+' remaining" style="width:74px"> <span class="sm mu">'+esc(h.unit||"remaining")+'</span><button class="btn sm alt" data-a="hzero" data-id="'+h.id+'" data-d="'+k+'">Zero</button></span>'}
 function hLabel(h,k){return hDone(h,k)?"done":hSkipped(h,k)?"skipped":""}
+
+function addBlock(){if(UI.add==null)return'<button class="addbtn" data-a="addo" data-d="">＋ Add a task</button>';
+return'<div class="card"><form class="f" data-f="add"><b>Add a task</b><input type="text" name="t" placeholder="e.g. Call the dentist tomorrow morning" required><div class="g3"><div><label class="l">Day (optional)</label><input type="date" name="d" value="'+esc(UI.add)+'"></div><div><label class="l">Start time (optional)</label><input type="time" name="s"></div><div><label class="l">Minutes (optional)</label><input type="number" name="dur" min="5" step="5" placeholder="auto"></div></div><div class="row wrapr"><button class="btn" value="go">Add to schedule</button><button class="btn alt" value="bl">Add to backlog</button><button type="button" class="btn alt" data-a="addx">Cancel</button></div><div class="xs mu">Leave day and time empty and LifeOS picks the best slot. Plain English works: “clean the kitchen before Friday”.</div></form></div>'}
+function tbucket(t){if(t.bl)return"bl";var td=today();if(S.slots.some(function(s){return s.task===t.id&&s.d===td}))return"today";if(t.win&&t.win[0]===td&&t.win[1]===td&&!S.slots.some(function(s){return s.task===t.id}))return"today";var fs=S.slots.filter(function(s){return s.task===t.id}).map(function(s){return s.d}).sort()[0];if(fs&&fs>addD(td,6))return"later";return"week"}
+function tipBar(){return S.tip?"":'<div class="tipbar"><span class="grow">👋 New here? Tap the <b>?</b> at the top for a 1-minute guide.</span><button class="btn alt sm" data-a="tipx">Got it</button></div>'}
+function helpHtml(){return'<div class="box" role="dialog" aria-label="How to use LifeOS"><div class="row"><h2 class="grow">How to use LifeOS</h2><button class="btn alt sm" data-a="modalx">Close</button></div>'+
+'<p class="mu">You say what you need to get done. LifeOS decides <b>when</b>, around your routine, and keeps everything in sync across your devices.</p>'+
+'<h3>Adding things</h3><ul><li>Type in the bar at the bottom: <code>clean my apartment before Friday</code>, <code>call Verizon this week</code>, <code>dentist tomorrow at 2pm</code>.</li><li>Or tap <b>＋ Add a task</b> on Today, Tasks, or the <b>+</b> on a day in Week. You can pick a day or time yourself, or leave them empty.</li><li>Not ready to schedule it? Choose <b>Add to backlog</b>.</li></ul>'+
+'<h3>Today</h3><ul><li>Check things off as you do them. Tap <b>Move</b> to pin a task to a different time, or <b>Remove</b> to delete it (you can undo).</li><li>Habits have their own boxes. Counts like Bunpro take a number, or tap <b>All</b>.</li><li>A ⚠️ card means a task can’t fit before its deadline. It lists ways to fix it.</li></ul>'+
+'<h3>Week</h3><ul><li>Drag a task to another day or time, or tap it to move or remove it. Pinned tasks never get moved by auto-planning.</li><li>Use ← → to look at other weeks. <b>Re-plan</b> rebuilds the schedule.</li></ul>'+
+'<h3>Tasks: Today / This week / Backlog</h3><ul><li>Drag a card between the three sections, or tap <b>Today / Week / Backlog</b> on the card (this works on phones).</li><li><b>Today</b> means do it today. <b>This week</b> lets LifeOS pick any day in the next 7. <b>Backlog</b> parks it with no schedule until you move it out.</li><li>Tap <b>Edit details</b> on a card to change its name, deadline, length, or repeat.</li></ul>'+
+'<h3>Habits &amp; Gym</h3><ul><li>Habits tracks streaks and consistency. Add your own, and choose which days they apply.</li><li>Gym: pick today’s workout, log each set, and finish. If you hit every rep, LifeOS suggests a heavier weight. Logging a workout checks off Exercise.</li></ul>'+
+'<h3>Things you can say</h3><ul><li><code>I finished cleaning my bedroom</code></li><li><code>I’m getting home an hour late</code></li><li><code>move my remaining tasks to tomorrow</code></li><li><code>I’m too tired to work out today</code></li><li><code>what should I be doing now?</code> · <code>what can I do in 30 minutes?</code></li><li><code>do I have time to go climbing tonight?</code> · <code>undo</code></li></ul>'+
+'<h3>Setup</h3><p>Change your daily routine, work-from-home or office days, fixed weekly appointments, and how much LifeOS packs into a day under <b>Setup</b>. Your old Quest Log is still at <a href="v1/">v1/</a>.</p></div>'}
 /* ---------- Today ---------- */
 function rowHtml(i,k,n){var isT=k===today(),now=isT&&!i.done&&i.s<=n&&n<i.e&&!(i.flex),past=isT&&i.e<=n,cls="item"+(now?" now":"")+(past&&!i.done&&i.kind!=="task"?" past":"")+(i.done?" done":"")+(i.flex||i.skipped?" mute":""),ctl="",x="";
 if(i.kind==="task"&&i.src==="slot"){ctl='<input type="checkbox" data-a="cs" data-sid="'+i.id+'" aria-label="Done">';x=(i.pin?tag("📌 pinned"):"")+(i.tk&&i.tk.carry?tag("carried over","w"):"")+(i.pre?tag("incl. "+i.pre+"m travel"):"");
@@ -390,7 +430,7 @@ else if(i.kind==="task"){ctl='<input type="checkbox" data-a="us" data-sid="'+i.i
 else if(i.h&&H(i.h)){var h=H(i.h);ctl="";x=""}
 var title=esc(i.t)+(i.flex?' <span class="xs mu">· open for tasks</span>':"");
 var extra="";
-if(i.kind==="task"&&i.src==="slot")extra='<div class="xs mu">'+esc(i.why||"")+' <a href="#" data-a="mv" data-sid="'+i.id+'">Move</a></div>';
+if(i.kind==="task"&&i.src==="slot")extra='<div class="xs mu">'+esc(i.why||"")+' · <a href="#" data-a="mv" data-sid="'+i.id+'">Move</a> · <a href="#" class="rm" data-a="trm" data-id="'+i.task+'">Remove</a></div>';
 if(i.h&&H(i.h))extra='<div style="margin-top:4px">'+habCtl(H(i.h),k)+"</div>";
 if(i.gym){var g=todaysGym(k);var done=gymDone(k);extra='<div class="sm" style="margin-top:2px">'+(i.skipped?"Skipped today":done?"✓ Logged":g?"Today: <b>"+esc(g.n)+"</b>":"No workout types yet")+' <a href="#" data-a="tab" data-id="gym">'+(done?"View":"Open Gym")+"</a></div>"}
 if(i.conflict)x+=tag("overlaps "+i.conflict,"w");if(i.shifted)x+=tag("shifted +"+fdur(i.shifted),"w");if(i.skipped)x+=tag("skipped");
@@ -399,15 +439,15 @@ function vToday(){var k=today(),n=nowMin(),items=dayItems(k),tsl=items.filter(fu
 var h='<div class="row wrapr" style="justify-content:space-between;margin-top:8px"><div><div class="sm mu" style="text-transform:uppercase;letter-spacing:.04em">'+DN[d.getDay()]+", "+MON[d.getMonth()].toUpperCase()+" "+d.getDate()+" · "+esc(typeFor(k).n)+'</div><div style="font-size:22px;font-weight:650">'+fmt(n)+"</div></div><div class=\"sm mu\">"+Math.round(pct*100)+"% of today done</div></div>"+pbar(pct);
 h+='<div class="stats"><div class="stat"><div class="sm mu">Tasks</div><div class="v ok">'+td+"/"+tsl.length+'</div><div class="xs mu">completed</div></div><div class="stat"><div class="sm mu">Habits</div><div class="v">'+hd+"/"+hs.length+'</div><div class="xs mu">completed</div></div><div class="stat"><div class="sm mu">Free time</div><div class="v">'+(free>=60?(Math.round(free/6)/10)+"h":free+"m")+'</div><div class="xs mu">available</div></div></div>';
 if(UI.mv)h+=moveCard();
-S.warn.forEach(function(w){h+='<div class="card warn"><b>⚠️ Not enough time</b><div class="sm">'+esc(w.msg)+'</div><ul class="sm" style="margin:6px 0 0 18px;padding:0">'+w.alt.map(function(a){return"<li>"+esc(a)+"</li>"}).join("")+"</ul></div>"});
+h+=tipBar()+addBlock();S.warn.forEach(function(w){h+='<div class="card warn"><b>⚠️ Not enough time</b><div class="sm">'+esc(w.msg)+'</div><ul class="sm" style="margin:6px 0 0 18px;padding:0">'+w.alt.map(function(a){return"<li>"+esc(a)+"</li>"}).join("")+"</ul></div>"});
 var c=current();h+='<div class="card"><div class="sm mu">Right now</div><div style="font-size:17px;font-weight:600">'+(c.cur?esc(c.cur.t)+' <span class="mu sm">until '+fmt(c.cur.e)+"</span>":"Nothing scheduled")+"</div>"+(c.nxt?'<div class="sm mu" style="margin-top:2px">Next: '+esc(c.nxt.t)+" at "+fmt(c.nxt.s)+"</div>":"")+"</div>";
 h+='<div class="cols"><div><h2>Today’s schedule</h2><div class="card" style="padding:6px 8px">'+items.map(function(i){return rowHtml(i,k,n)}).join("")+"</div></div><div>";
 h+="<h2>Daily habits</h2><div class=\"card\">"+(hs.length?hs.map(function(x){return'<div style="padding:6px 0;border-bottom:1px solid var(--bd)"><div class="row"><span class="grow">'+esc(x.t)+(x.src==="gym"?"":"")+"</span>"+(x.kind==="check"?habCtl(x,k):"")+'</div>'+(x.kind==="check"?"":'<div style="margin-top:4px">'+habCtl(x,k)+"</div>")+(x.kind==="count"?pbar((hval(x,k)||0)/x.target):"")+"</div>"}).join(""):'<div class="mu sm">No habits scheduled today.</div>')+"</div>";
-var rest=S.slots.filter(function(s){return s.d===k}),over=S.tasks.filter(function(t){return!t.done&&t.due&&t.due<k&&!S.slots.some(function(s){return s.task===t.id})});
+var rest=S.slots.filter(function(s){return s.d===k}),over=S.tasks.filter(function(t){return!t.done&&!t.bl&&t.due&&t.due<k&&!S.slots.some(function(s){return s.task===t.id})});
 h+="<h2>Remaining tasks</h2><div class=\"card\">"+(rest.length||over.length?rest.map(function(s){return'<label class="item" style="align-items:center"><input type="checkbox" data-a="cs" data-sid="'+s.id+'"><span class="grow">'+esc(slotTitle(s))+' <span class="xs mu">'+fmt(s.s)+" · "+fdur(s.len)+"</span></span></label>"}).join("")+over.map(function(t){return'<div class="item"><span class="grow">'+esc(t.t)+" "+tag("overdue "+niceDate(t.due),"b")+"</span></div>"}).join(""):'<div class="mu sm">Nothing left for today. 🎉</div>')+"</div></div></div>";
 return h}
 function moveCard(){var s=slotOf(UI.mv),t=s&&T(s.task);if(!s||!t){UI.mv=null;return""}
-return'<div class="card"><form class="f" data-f="mv"><b>Move “'+esc(slotTitle(s))+'”</b><div class="g2"><div><label class="l">Day</label><input type="date" name="d" value="'+s.d+'"></div><div><label class="l">Start</label><input type="time" name="s" value="'+toT(s.s)+'"></div></div><div class="row"><button class="btn">Pin here</button><button type="button" class="btn alt" data-a="unpin" data-id="'+t.id+'">Let LifeOS decide</button><button type="button" class="btn alt" data-a="mvx">Cancel</button></div><div class="xs mu">Your choice always wins. Pinned tasks never get moved by auto-planning.</div></form></div>'}
+return'<div class="card"><form class="f" data-f="mv"><b>Move “'+esc(slotTitle(s))+'”</b><div class="g2"><div><label class="l">Day</label><input type="date" name="d" value="'+s.d+'"></div><div><label class="l">Start</label><input type="time" name="s" value="'+toT(s.s)+'"></div></div><div class="row"><button class="btn">Pin here</button><button type="button" class="btn alt" data-a="unpin" data-id="'+t.id+'">Let LifeOS decide</button><button type="button" class="btn alt" data-a="edit" data-id="'+t.id+'">Edit details</button><button type="button" class="btn alt rm" data-a="trm" data-id="'+t.id+'">Remove task</button><button type="button" class="btn alt" data-a="mvx">Cancel</button></div><div class="xs mu">Your choice always wins. Pinned tasks never get moved by auto-planning.</div></form></div>'}
 /* ---------- Week ---------- */
 function vWeek(){var td=today(),ws=S.wk||wkStart(td),T0=330,SC=0.78,H=(1440-T0)*SC,days=[],i,h="";for(i=0;i<7;i++)days.push(addD(ws,i));
 var st=weekStats(ws),allT=0,doneT=0;days.forEach(function(k){allT+=S.slots.filter(function(s){return s.d===k}).length+S.dslots.filter(function(d){return d.d===k}).length;doneT+=S.dslots.filter(function(d){return d.d===k}).length});
@@ -415,28 +455,30 @@ var hp=[];S.habits.forEach(function(x){var q=st.hab[x.id];if(q.n)hp.push(q.d/q.n
 h+='<div class="row wrapr" style="justify-content:space-between;margin-top:8px"><div class="row"><button class="btn alt sm" data-a="wk" data-id="-1">←</button><b>'+MON[pd(ws).getMonth()].toUpperCase()+" "+pd(ws).getDate()+" – "+MON[pd(addD(ws,6)).getMonth()].toUpperCase()+" "+pd(addD(ws,6)).getDate()+'</b><button class="btn alt sm" data-a="wk" data-id="1">→</button><button class="btn alt sm" data-a="wk" data-id="0">This week</button></div><button class="btn sm" data-a="replan">Re-plan my week</button></div>';
 h+='<div class="g3" style="margin:10px 0"><div class="stat"><div class="sm mu">Tasks</div><div class="v ok">'+doneT+"/"+allT+'</div>'+pbar(allT?doneT/allT:0)+'</div><div class="stat"><div class="sm mu">Habits</div><div class="v">'+Math.round(hpc*100)+'%</div>'+pbar(hpc)+'</div><div class="stat"><div class="sm mu">Workouts</div><div class="v">'+st.wdone+"/"+st.planned+'</div><div class="xs mu">so far</div></div></div>';
 if(UI.mv)h+=moveCard();
+h+=addBlock();
 h+='<div class="wk">'+days.map(function(k){var it=dayItems(k).filter(function(i){return!i.sleep}),hl="";for(var hr=6;hr<24;hr+=2)hl+='<div class="hr" style="top:'+((hr*60-T0)*SC)+'px">'+(hr%12||12)+(hr>=12?"p":"a")+"</div>";
 var blocks=it.map(function(i){var top=Math.max(0,(i.s-T0)*SC),ht=Math.max(15,(Math.min(i.e,1440)-i.s)*SC),cls="wb"+(i.flex?" f":"")+(i.kind==="task"&&i.src==="slot"?" t":"")+(i.done?" dn":"")+(i.skipped?" dn":""),att=i.kind==="task"&&i.src==="slot"?' draggable="true" data-sid="'+i.id+'" data-a="mv"':"";
 return'<div class="'+cls+'"'+att+' style="top:'+top+"px;height:"+ht+"px;"+(i.flex?"":"background:"+cc(i.c))+'" title="'+esc(i.t)+" "+fmt(i.s)+'">'+esc(i.t)+"</div>"}).join("");
 var dn=S.dslots.filter(function(d){return d.d===k}).length,tt=dn+S.slots.filter(function(s){return s.d===k}).length;
-return'<div class="wcol"><div class="wh'+(k===td?" td":"")+'">'+DS[dow(k)]+" "+pd(k).getDate()+'<div class="xs" style="opacity:.8">'+esc(typeFor(k).n.replace("Work from home","WFH"))+(tt?" · "+dn+"/"+tt:"")+'</div></div><div class="wg" data-day="'+k+'" data-t0="'+T0+'" data-sc="'+SC+'" style="height:'+H+'px">'+hl+blocks+"</div></div>"}).join("")+"</div>";
+return'<div class="wcol"><div class="wh'+(k===td?" td":"")+'"><button class="plus" data-a="addo" data-d="'+k+'" aria-label="Add task on '+k+'">+</button>'+DS[dow(k)]+" "+pd(k).getDate()+'<div class="xs" style="opacity:.8">'+esc(typeFor(k).n.replace("Work from home","WFH"))+(tt?" · "+dn+"/"+tt:"")+'</div></div><div class="wg" data-day="'+k+'" data-t0="'+T0+'" data-sc="'+SC+'" style="height:'+H+'px">'+hl+blocks+"</div></div>"}).join("")+"</div>";
 h+='<div class="legend">'+["fitness","work","japanese","flex","personal"].map(function(c){return'<span><i style="background:'+cc(c)+'"></i>'+cn(c)+"</span>"}).join("")+'<span class="xs">Drag a task to another day or time, or tap it to move it.</span></div>';
 var dl=S.tasks.filter(function(t){return!t.done&&t.due&&t.due>=td&&t.due<=addD(td,14)}).sort(function(a,b){return a.due<b.due?-1:1});
 h+="<h2>Upcoming deadlines</h2><div class=\"card\">"+(dl.length?dl.map(function(t){var sl=S.slots.filter(function(s){return s.task===t.id});return'<div class="item"><div class="tm">'+niceDate(t.due)+'</div><div class="grow">'+esc(t.t)+(sl.length?' <span class="xs mu">planned '+sl.map(function(s){return DS[dow(s.d)]+" "+fmt(s.s)}).join(", ")+"</span>":tag("not scheduled","b"))+"</div></div>"}).join(""):'<div class="mu sm">No deadlines in the next two weeks.</div>')+"</div>";
 return h}
 /* ---------- Tasks ---------- */
 function taskCard(t){var sl=S.slots.filter(function(s){return s.task===t.id}),open=UI.open["t"+t.id];
-var h='<div class="card"><div class="row"><input type="checkbox" data-a="td" data-id="'+t.id+'" '+(t.done?"checked":"")+' aria-label="Done" style="width:20px;height:20px;accent-color:var(--ok)"><div class="grow"><div'+(t.done?' style="text-decoration:line-through;color:var(--mu)"':"")+'><b>'+esc(t.t)+"</b></div><div class=\"xs mu\">"+tag(cn(t.c))+tag(fdur(remainingMin(t)||t.dur))+(t.due?tag("due "+niceDate(t.due),t.due<today()&&!t.done?"b":""):tag("no deadline"))+(t.p===3?tag("high","w"):t.p===1?tag("low"):"")+(t.carry?tag("carried over ×"+t.carry,"w"):"")+(t.rec?tag("repeats "+t.rec.k):"")+((t.pins||[]).length?tag("📌 pinned"):"")+"</div></div></div>";
+var bk=tbucket(t),h='<div class="card tc"'+(t.done?"":' draggable="true" data-tid="'+t.id+'"')+'><div class="row"><input type="checkbox" data-a="td" data-id="'+t.id+'" '+(t.done?"checked":"")+' aria-label="Done" style="width:20px;height:20px;accent-color:var(--ok)"><div class="grow"><div'+(t.done?' style="text-decoration:line-through;color:var(--mu)"':"")+'><b>'+esc(t.t)+"</b></div><div class=\"xs mu\">"+tag(cn(t.c))+tag(fdur(remainingMin(t)||t.dur))+(t.due?tag("due "+niceDate(t.due),t.due<today()&&!t.done?"b":""):tag("no deadline"))+(t.p===3?tag("high","w"):t.p===1?tag("low"):"")+(t.carry?tag("carried over ×"+t.carry,"w"):"")+(t.rec?tag("repeats "+t.rec.k):"")+((t.pins||[]).length?tag("📌 pinned"):"")+"</div></div></div>";
+if(!t.done)h+='<div class="seg" style="margin-top:8px" role="group" aria-label="When">'+[["today","Today"],["week","This week"],["bl","Backlog"]].map(function(x){return'<button data-a="bucket" data-id="'+t.id+'" data-b="'+x[0]+'" class="'+(bk===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
 if(!t.done&&sl.length)h+='<div class="sm" style="margin-top:6px">Scheduled: '+sl.map(function(s){return DS[dow(s.d)]+" "+pd(s.d).getDate()+" "+fmt(s.s)}).join(", ")+' <a href="#" data-a="mv" data-sid="'+sl[0].id+'">Move</a></div><div class="xs mu">'+esc(sl[0].why||"")+"</div>";
 if(t.done)h+='<div class="xs mu" style="margin-top:4px">Done '+niceDate(t.done)+"</div>";
 h+='<details data-k="t'+t.id+'"'+(open?" open":"")+'><summary class="sm mu" style="margin-top:6px">Edit details</summary><form class="f" data-f="tedit" data-id="'+t.id+'"><input type="text" name="t" value="'+esc(t.t)+'" required><div class="g3"><div><label class="l">Category</label>'+catSel("c",t.c)+'</div><div><label class="l">Priority</label><select name="p"><option value="3"'+(t.p===3?" selected":"")+'>High</option><option value="2"'+(t.p===2?" selected":"")+'>Normal</option><option value="1"'+(t.p===1?" selected":"")+'>Low</option></select></div><div><label class="l">Minutes</label><input type="number" name="dur" min="5" step="5" value="'+t.dur+'"></div></div><div class="g3"><div><label class="l">Deadline</label><input type="date" name="due" value="'+(t.due||"")+'"></div><div><label class="l">Not before</label><input type="date" name="from" value="'+(t.from||"")+'"></div><div><label class="l">Repeats</label><select name="rec"><option value="">No</option><option value="daily"'+(t.rec&&t.rec.k==="daily"?" selected":"")+'>Daily</option><option value="weekly"'+(t.rec&&t.rec.k==="weekly"?" selected":"")+'>Weekly</option></select></div></div><label class="row sm"><input type="checkbox" name="loc"'+(t.loc?" checked":"")+'> I have to go somewhere (adds travel time)</label><div class="row"><button class="btn sm">Save</button><button type="button" class="btn sm alt" data-a="tdel" data-id="'+t.id+'">Delete</button></div></form></details></div>';return h}
-function vTasks(){var td=today(),open=S.tasks.filter(function(t){return!t.done}),h='<h2>Tasks</h2><p class="mu sm">Add tasks with the bar below, in plain English, for example “clean my apartment before Friday”. LifeOS picks the time.</p>';
-var attn=open.filter(function(t){return(t.due&&t.due<td)||t.carry&&S.slots.some(function(s){return s.task===t.id&&s.d<=addD(td,1)})||S.warn.some(function(w){return w.task===t.id})}),rest=open.filter(function(t){return attn.indexOf(t)<0});
-function by(f){return rest.filter(f)}
-var g1=by(function(t){return S.slots.some(function(s){return s.task===t.id&&s.d===td})}),g2=by(function(t){return g1.indexOf(t)<0&&t.due&&t.due<=addD(wkStart(td),6)}),g3=by(function(t){return g1.indexOf(t)<0&&g2.indexOf(t)<0&&t.due}),g4=by(function(t){return!t.due&&g1.indexOf(t)<0});
-function sec(title,a){return a.length?"<h2>"+title+" ("+a.length+")</h2>"+a.map(taskCard).join(""):""}
-h+=sec("Needs attention",attn)+sec("Today",g1)+sec("This week",g2)+sec("Later",g3)+sec("No deadline",g4);
-if(!open.length)h+='<div class="card mu">No open tasks. Type something in the bar below to add one.</div>';
+function vTasks(){var open=S.tasks.filter(function(t){return!t.done}),B={today:[],week:[],bl:[],later:[]};open.forEach(function(t){B[tbucket(t)].push(t)});
+var srt=function(a,b){var x=a.due||"9999",y=b.due||"9999";return x<y?-1:x>y?1:b.p-a.p};
+function sec(key,title,hint){var a=B[key].sort(srt);return'<div class="bk" data-bucket="'+key+'"><div class="bkh"><h2>'+title+'</h2><span class="n">'+a.length+"</span></div>"+(a.length?a.map(taskCard).join(""):'<div class="card mu sm">'+hint+"</div>")+"</div>"}
+var h='<p class="mu sm" style="margin:8px 2px">Drag a task between sections, or tap <b>Today / This week / Backlog</b> on it, to change when it gets done.</p>'+tipBar()+addBlock();
+S.warn.forEach(function(w){h+='<div class="card warn sm">⚠️ '+esc(w.msg)+"</div>"});
+h+=sec("today","Today","Nothing planned for today. Drag a task here to do it today.")+sec("week","This week","Tasks LifeOS has planned for the next few days show up here.")+sec("bl","Backlog","Ideas and someday tasks live here. LifeOS won’t schedule them until you move them out.");
+if(B.later.length)h+='<details><summary><h2 style="display:inline">Later ('+B.later.length+')</h2> <span class="sm mu">planned beyond the next 7 days</span></summary>'+B.later.sort(srt).map(taskCard).join("")+"</details>";
 var dn=S.tasks.filter(function(t){return t.done}).sort(function(a,b){return a.done<b.done?1:-1}).slice(0,30);
 if(dn.length)h+='<details><summary><h2 style="display:inline">Completed ('+S.tasks.filter(function(t){return t.done}).length+")</h2></summary>"+dn.map(taskCard).join("")+"</details>";
 return h}
@@ -493,10 +535,22 @@ var nv=$("nav.tabs"),ob=nv&&nv.querySelector(".on");if(ob)nv.scrollLeft=ob.offse
 if(keep){var e=document.getElementById(keep);if(e)e.focus()}}
 function commit(rp){if(rp)plan();save();render()}
 function showReply(u,a){var r=$("#reply");r.hidden=false;r.innerHTML='<div class="u">You: '+esc(u)+'</div><div>'+esc(a)+'</div><div style="text-align:right"><button class="btn alt sm" id="rclose" type="button">Hide</button></div>';r.scrollTop=0}
+var TT=null,UNDOFN=null;
+function toast(msg,fn){var t=$("#toast");UNDOFN=fn||null;t.hidden=false;t.innerHTML='<span>'+esc(msg)+'</span>'+(fn?'<button id="tundo" type="button">Undo</button>':"");clearTimeout(TT);TT=setTimeout(function(){t.hidden=true;UNDOFN=null},7000)}
+function openHelp(){var m=$("#modal");m.innerHTML=helpHtml();m.hidden=false}
+function closeHelp(){$("#modal").hidden=true}
+function removeTask(id){var t=T(id);if(!t)return;var copy=JSON.parse(JSON.stringify(t));delTask(id);UI.mv=null;commit(true);toast("Removed “"+copy.t+"”",function(){S.tasks.push(copy);commit(true)})}
 /* ---------- actions ---------- */
 var CHANGE={cs:1,td:1,us:1,hc:1,hn:1,gs:1,gsok:1,gmode:1,gsched:1,dtype:1,tname:1,bk:1,bkf:1,cm:1};
 function act(a,b,ev){var id=b.dataset.id,sid=b.dataset.sid,d=b.dataset.d,t,h,v;
 switch(a){
+case"addo":UI.add=d||"";UI.mv=null;render();var ai=document.querySelector('form[data-f=add] input[name=t]');if(ai)ai.focus();return;
+case"addx":UI.add=null;render();return;
+case"trm":removeTask(id);return;
+case"edit":UI.mv=null;S.tab="tasks";UI.open["t"+id]=true;save();render();var ed=document.querySelector('details[data-k=t'+id+']');if(ed)ed.scrollIntoView({block:"center"});return;
+case"bucket":t=T(id);if(t){setBucket(t,b.dataset.b);commit(true);toast("“"+t.t+"” → "+(b.dataset.b==="bl"?"Backlog":b.dataset.b==="today"?"Today":"This week"))}return;
+case"tipx":S.tip=1;save();render();return;
+case"modalx":closeHelp();return;
 case"tab":S.tab=id;save();render();window.scrollTo(0,0);return;
 case"cs":if(b.checked){completeSlot(sid);commit(true)}return;
 case"td":t=T(id);if(t){if(b.checked)completeTask(t);else reopenTask(t);commit(true)}return;
@@ -536,7 +590,9 @@ case"recdel":S.rec=S.rec.filter(function(x){return x.id!==id});S.tasks=S.tasks.f
 case"cp":var ta=$("#bk");ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){document.execCommand("copy")}return;
 case"imp":try{var o=JSON.parse($("#bk").value);if(o&&o.v===2){S=o;commit(true)}else alert("That does not look like LifeOS data.")}catch(e){alert("Could not read that data.")}return;
 case"signout":sb.auth.signOut();return}}
-document.addEventListener("click",function(ev){if(ev.target.id==="rclose"){$("#reply").hidden=true;return}var b=ev.target.closest("[data-a]");if(!b||CHANGE[b.dataset.a]&&b.tagName!=="A"&&b.tagName!=="DIV")return;if(b.tagName==="INPUT"||b.tagName==="SELECT"||b.tagName==="TEXTAREA")return;if(b.tagName==="A")ev.preventDefault();if(b.classList.contains("wb")&&b.dataset.dragged)return;act(b.dataset.a,b,ev)});
+document.addEventListener("click",function(ev){if(ev.target.id==="rclose"){$("#reply").hidden=true;return}
+if(ev.target.id==="help"){openHelp();return}if(ev.target.id==="modal"){closeHelp();return}
+if(ev.target.id==="tundo"){var f=UNDOFN;UNDOFN=null;$("#toast").hidden=true;if(f)f();return}var b=ev.target.closest("[data-a]");if(!b||CHANGE[b.dataset.a]&&b.tagName!=="A"&&b.tagName!=="DIV")return;if(b.tagName==="INPUT"||b.tagName==="SELECT"||b.tagName==="TEXTAREA")return;if(b.tagName==="A")ev.preventDefault();if(b.classList.contains("wb")&&b.dataset.dragged)return;act(b.dataset.a,b,ev)});
 document.addEventListener("change",function(ev){var b=ev.target;if(!b.dataset||!b.dataset.a||!CHANGE[b.dataset.a])return;act(b.dataset.a,b,ev)});
 document.addEventListener("toggle",function(ev){var d=ev.target;if(d.tagName==="DETAILS"&&d.dataset.k)UI.open[d.dataset.k]=d.open},true);
 /* drag & drop on week grid */
@@ -545,10 +601,19 @@ document.addEventListener("dragstart",function(ev){var b=ev.target.closest&&ev.t
 document.addEventListener("dragover",function(ev){var g=ev.target.closest&&ev.target.closest(".wg");if(g&&DRAG){ev.preventDefault();g.classList.add("over")}});
 document.addEventListener("dragleave",function(ev){var g=ev.target.closest&&ev.target.closest(".wg");if(g)g.classList.remove("over")});
 document.addEventListener("drop",function(ev){var g=ev.target.closest&&ev.target.closest(".wg");if(!g||!DRAG)return;ev.preventDefault();g.classList.remove("over");var r=g.getBoundingClientRect(),m=+g.dataset.t0+(ev.clientY-r.top-(DRAG.off||0))/+g.dataset.sc;m=Math.round(m/15)*15;moveSlot(DRAG.sid,g.dataset.day,m);DRAG=null;commit(true)});
+var DT=null;
+document.addEventListener("dragstart",function(ev){var c=ev.target.closest&&ev.target.closest(".tc[data-tid]");if(!c)return;DT=c.dataset.tid;c.classList.add("drag");try{ev.dataTransfer.setData("text/plain",DT);ev.dataTransfer.effectAllowed="move"}catch(e){}});
+document.addEventListener("dragend",function(){DT=null;document.querySelectorAll(".tc.drag,.bk.over").forEach(function(x){x.classList.remove("drag","over")})});
+document.addEventListener("dragover",function(ev){var k=DT&&ev.target.closest&&ev.target.closest(".bk");if(k){ev.preventDefault();document.querySelectorAll(".bk.over").forEach(function(x){if(x!==k)x.classList.remove("over")});k.classList.add("over")}});
+document.addEventListener("drop",function(ev){var k=DT&&ev.target.closest&&ev.target.closest(".bk");if(!k)return;ev.preventDefault();var t=T(DT);DT=null;if(t){setBucket(t,k.dataset.bucket);commit(true)}});
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape")closeHelp()});
 /* ---------- forms ---------- */
 document.addEventListener("submit",function(ev){var f=ev.target;if(f.id==="cmd"){ev.preventDefault();var i=$("#cmdin"),q=i.value;if(!q.trim())return;i.value="";var r=runCmd(q);showReply(q,r);save();render();return}
 var fn=f.dataset.f;if(!fn)return;ev.preventDefault();var v=new FormData(f),id=f.dataset.id,t;
 if(fn==="auth"){var em=v.get("email"),pw=v.get("pw"),mode=ev.submitter&&ev.submitter.value;authMsg="";var p=mode==="up"?sb.auth.signUp({email:em,password:pw}):sb.auth.signInWithPassword({email:em,password:pw});p.then(function(r){if(r.error){authMsg=r.error.message;showAuth()}else if(mode==="up"&&!r.data.session){authMsg="Check your email to confirm, then sign in.";showAuth()}});return}
+if(fn==="add"){var txt=String(v.get("t")).trim();if(!txt)return;var o=parseTask(txt,today()),dd=v.get("d"),ss=v.get("s"),du=+v.get("dur");if(du)o.dur=du;var nt=newTask(o),bl=ev.submitter&&ev.submitter.value==="bl";
+if(bl){nt.bl=true;nt.pins=[]}else if(dd||ss){var day=dd||o.due||today();if(ss){nt.pins=[{d:day,s:toM(ss),len:nt.dur}]}else{nt.win=[day,day]}}
+S.tasks.push(nt);UI.add=null;commit(true);var sl=S.slots.filter(function(x){return x.task===nt.id});toast(bl?"Added to backlog: “"+nt.t+"”":sl.length?"Added “"+nt.t+"” · "+niceDate(sl[0].d)+" "+fmt(sl[0].s):"Added “"+nt.t+"”, but it doesn’t fit yet. See the warning.");return}
 if(fn==="mv"){if(UI.mv&&v.get("d")&&v.get("s")){moveSlot(UI.mv,v.get("d"),toM(v.get("s")))}UI.mv=null;commit(true);return}
 if(fn==="tedit"){t=T(id);if(t){t.t=String(v.get("t")).trim()||t.t;t.c=v.get("c");t.p=+v.get("p");t.dur=Math.max(5,+v.get("dur")||t.dur);t.due=v.get("due")||null;t.from=v.get("from")||null;var rc=v.get("rec");t.rec=rc?{k:rc,dow:rc==="weekly"?(t.rec&&t.rec.dow!=null?t.rec.dow:dow(t.due||today())):null}:null;t.loc=v.get("loc")?(t.loc||"out"):null;if(t.spent>=t.dur&&!t.done)t.spent=Math.max(0,t.dur-5)}commit(true);return}
 if(fn==="habit"){var o={t:String(v.get("t")).trim(),kind:v.get("kind"),target:Math.max(0,+v.get("target")||0),unit:String(v.get("unit")||"").trim(),days:v.getAll("d").map(Number),c:v.get("c")};if(o.kind==="check")o.target=1;if(!o.days.length)o.days=[0,1,2,3,4,5,6];
