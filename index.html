@@ -923,7 +923,8 @@ function hApplyImport(o){if(!o||o.v!==2||!o.tasks){alert("That does not look lik
 function hExport(){var b=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="lifeos-backup-"+today()+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 function hImportFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var o=null;try{o=JSON.parse(rd.result)}catch(e){alert("Could not read that file.");return}hApplyImport(o)};rd.readAsText(f);inp.value=""}
 function hsLabel(x){var d=new Date(x.created_at),m=MON[d.getMonth()];return DS[d.getDay()]+" "+m.charAt(0).toUpperCase()+m.slice(1)+" "+d.getDate()+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
-function start(user){USER=user;loaded=false;if(!user){showAuth();return}loadLocal();syncMsg="Loading…";render();loadRemote(function(){loaded=true;afterFreezeTick();plan();save();render();npInit();hInit()})}
+function migrate(){S.mig=S.mig||{};if(!S.mig.kiko){S.mig.kiko=1;if(!S.habits.some(function(h){return/kiko/i.test(h.t)}))S.habits.push({id:"kiko",icon:"🇯🇵",t:"Japanese lesson with Kiko",kind:"check",target:1,days:[2],c:"japanese"})}}
+function start(user){USER=user;loaded=false;if(!user){showAuth();return}loadLocal();syncMsg="Loading…";render();loadRemote(function(){loaded=true;migrate();afterFreezeTick();plan();save();render();npInit();hInit()})}
 function boot(){loadLocal();if(!sb){$("#app").innerHTML='<p class="err">Could not load the sign-in library. Check your connection and reload.</p>';return}
 sb.auth.getSession().then(function(r){start(r.data.session&&r.data.session.user||null)});
 sb.auth.onAuthStateChange(function(ev,session){setTimeout(function(){if(ev==="SIGNED_IN"&&(!USER||USER.id!==session.user.id))start(session.user);else if(ev==="SIGNED_OUT"){USER=null;loaded=false;showAuth()}},0)});
