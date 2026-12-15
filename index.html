@@ -133,6 +133,10 @@ svg text{fill:var(--mu);font-size:10px}
 .ic input:checked+span{border-color:var(--ac);background:var(--soft);box-shadow:0 0 0 2px var(--ac)}
 .ic input:focus-visible+span{outline:2px solid var(--ac)}
 .hb .btn.big{padding:9px 14px;font-size:14px}
+.tgl{background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.sc{background:var(--soft);border:1px solid var(--bd);border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.sc b{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -345,7 +349,7 @@ function hDone(h,k){if(h.src==="gym"&&gymDone(k))return true;var v=hval(h,k);if(
 function hSkipped(h,k){return!!(S.hskip[k]&&S.hskip[k][h.id])}
 function hSched(h,k){return h.days.indexOf(dow(k))>-1}
 function hRate(h,days,end){end=end||today();var n=0,d=0,i;for(i=0;i<days;i++){var k=addD(end,-i);if(k<(S.created||"0")&&false)continue;if(!hSched(h,k))continue;if(hSkipped(h,k)){continue}if(k===today()&&!hDone(h,k))continue;n++;if(hDone(h,k))d++}return n?Math.round(100*d/n):null}
-function hStreak(h){var k=today(),n=0,i;for(i=0;i<365;i++){var kk=addD(k,-i);if(!hSched(h,kk))continue;if(hDone(h,kk))n++;else if(kk!==today())break}return n}
+function hStreakOld(h){var k=today(),n=0,i;for(i=0;i<365;i++){var kk=addD(k,-i);if(!hSched(h,kk))continue;if(hDone(h,kk))n++;else if(kk!==today())break}return n}
 /* ---------- gym ---------- */
 function gt(id){return S.gym.types.filter(function(t){return t.id===id})[0]}
 function todaysGym(k){k=k||today();var g=S.gym;if(!g.types.length)return null;if(g.mode==="weekday"){var id=g.sched[dow(k)];return id?gt(id):null}
@@ -374,6 +378,35 @@ if(staticItems(k).some(function(i){return i.gym})&&k<=td){planned++;if(gymDone(k
 S.habits.forEach(function(h){var n=0,dn=0;days.forEach(function(k){if(k>td||!hSched(h,k)||hSkipped(h,k))return;if(k===td&&!hDone(h,k))return;n++;if(hDone(h,k))dn++});hab[h.id]={n:n,d:dn}});
 var unfinished=S.tasks.filter(function(t){return!t.done&&((t.due&&t.due>=ws&&t.due<=addD(ws,6))||S.slots.some(function(s){return s.task===t.id&&s.d>=ws&&s.d<=addD(ws,6)}))});
 return{days:days,done:done,cats:cats,hab:hab,planned:planned,wdone:wdone,skipped:skipped,unfinished:unfinished}}
+
+/* ---------- streaks & encouragement ---------- */
+function streakCalc(isDone,counts){var td=today(),run=0,best=0,i;for(i=400;i>=0;i--){var k=addD(td,-i);if(!counts(k))continue;if(isDone(k)){run++;if(run>best)best=run}else if(k!==td)run=0}return{cur:run,best:best}}
+function habStreak(h){return streakCalc(function(k){return hDone(h,k)},function(k){return hSched(h,k)&&!hSkipped(h,k)})}
+function hStreak(h){return habStreak(h).cur}
+function dayHabits(k){return S.habits.filter(function(h){return hSched(h,k)&&!hSkipped(h,k)})}
+function perfectDay(k){var hs=dayHabits(k);return hs.length>0&&hs.every(function(h){return hDone(h,k)})}
+function perfectStreak(){return streakCalc(perfectDay,function(k){return dayHabits(k).length>0})}
+function tasksDoneOn(k){var ids={};S.tasks.forEach(function(t){if(t.done===k)ids[t.id]=1});S.dslots.forEach(function(d){if(d.d===k)ids[d.task]=1});return Object.keys(ids).length}
+function taskStreak(){return streakCalc(function(k){return tasksDoneOn(k)>0},function(){return true})}
+function gymWeekCount(){var ws=wkStart(today()),n=0;S.gym.sessions.forEach(function(s){if(s.d>=ws&&s.d<=addD(ws,6))n++});return n}
+var MILES=[3,7,14,21,30,50,75,100,150,200,365];
+function cheerHabit(h){var k=today(),s=habStreak(h).cur,msg="";
+if(MILES.indexOf(s)>-1)msg="🔥 "+s+"-day streak on "+h.t+"!";
+else if(perfectDay(k))msg="🎉 Perfect day: every habit done!";
+else{var left=dayHabits(k).filter(function(x){return!hDone(x,k)}).length;msg=["Nice, "+h.t+" done ✅","Another one down 👏","Solid work on "+h.t+" 💪"][s%3]+(left?" · "+left+" habit"+(left===1?"":"s")+" to go":"")}
+return msg}
+function cheerTask(){var k=today(),n=tasksDoneOn(k),left=S.slots.filter(function(s){return s.d===k}).length,ts=taskStreak().cur,msg;
+if(!left)msg="🎉 All planned tasks for today are done!";else msg=["Nice work ✅","Done and dusted 👏","One less thing on your list 🙌"][n%3]+" · "+n+" done today";
+if(MILES.indexOf(ts)>-1)msg+=" · 🔥 "+ts+" days in a row with a task done";return msg}
+function cheerGym(){var n=gymWeekCount();return"Workout logged 💪 "+n+" this week"+(S.gym.sessions.length>1?" · "+S.gym.sessions.length+" total":"")}
+function dayMsg(pct,tot,done){if(!tot)return"Quiet day. Add a task or enjoy the space.";if(pct>=1)return"Everything done today. Perfect day! 🎉";if(pct>=.5)return"Over halfway there. Keep it going! 💪";if(done>0)return"Good start: "+done+" down. Momentum is building.";return"Fresh day. Pick the easiest thing and get the first win."}
+function highlights(ws){var st=weekStats(ws),prev=weekStats(addD(ws,-7)),out=[],i;
+if(st.done.length)out.push("✅ "+st.done.length+" task"+(st.done.length===1?"":"s")+" completed"+(prev.done.length&&st.done.length>prev.done.length?" ("+(st.done.length-prev.done.length)+" more than the week before)":""));
+if(st.wdone)out.push("🏋️ "+st.wdone+" workout"+(st.wdone===1?"":"s")+" done"+(st.planned&&st.wdone>=st.planned?", every planned one!":""));
+S.habits.forEach(function(h){var q=st.hab[h.id];if(q&&q.n>=3&&q.d===q.n)out.push("🌟 "+h.t+": perfect week ("+q.d+"/"+q.n+")");else if(q&&q.n>=3&&q.d/q.n>=.8)out.push("👍 "+h.t+": "+q.d+" of "+q.n+" days")});
+var ps=perfectStreak();if(ps.cur>=2)out.push("🔥 "+ps.cur+" perfect days in a row (best "+ps.best+")");
+S.habits.forEach(function(h){var s=habStreak(h);if(s.cur>=3)out.push("🔥 "+h.t+": "+s.cur+"-day streak (best "+s.best+")")});
+if(!out.length)out.push("A fresh week. Every check mark counts. Start with one.");return out}
 /* ---------- assistant (rule-based; AI can plug in here later) ---------- */
 var STOP={the:1,my:1,and:1,for:1,to:1,a:1,an:1,of:1,on:1,in:1,i:1,all:1,up:1,out:1,at:1,it:1,with:1,some:1,get:1};
 function stem(w){return w.replace(/(ing|ed|es|s)$/,"").replace(/(.)\1$/,"$1")}
@@ -434,7 +467,7 @@ return'<span class="row wrapr"><input type="number" min="0" data-a="hn" data-id=
 function hLabel(h,k){return hDone(h,k)?"done":hSkipped(h,k)?"skipped":""}
 
 function addBlock(){if(UI.add==null)return'<button class="addbtn" data-a="addo" data-d="">＋ Add a task</button>';
-return'<div class="card"><form class="f" data-f="add"><b>Add a task</b><input type="text" name="t" placeholder="e.g. Call the dentist tomorrow morning" required><div class="g3"><div><label class="l">Day (optional)</label><input type="date" name="d" value="'+esc(UI.add)+'"></div><div><label class="l">Start time (optional)</label><input type="time" name="s"></div><div><label class="l">Minutes (optional)</label><input type="number" name="dur" min="5" step="5" placeholder="auto"></div></div>'+iconPick("")+'<div class="row wrapr"><button class="btn" value="go">Add to schedule</button><button class="btn alt" value="bl">Add to backlog</button><button type="button" class="btn alt" data-a="addx">Cancel</button></div><div class="xs mu">Leave day and time empty and LifeOS picks the best slot. Plain English works: “clean the kitchen before Friday”.</div></form></div>'}
+return'<div class="card"><form class="f" data-f="add"><input type="hidden" name="b" value="'+(UI.addB||"")+'"><b>Add a task'+(UI.addB==="today"?" for today":UI.addB==="week"?" this week":UI.addB==="bl"?" to the backlog":"")+'</b><input type="text" name="t" placeholder="e.g. Call the dentist tomorrow morning" required><div class="g3"><div><label class="l">Day (optional)</label><input type="date" name="d" value="'+esc(UI.add)+'"></div><div><label class="l">Start time (optional)</label><input type="time" name="s"></div><div><label class="l">Minutes (optional)</label><input type="number" name="dur" min="5" step="5" placeholder="auto"></div></div>'+iconPick("")+'<div class="row wrapr"><button class="btn" value="go">Add to schedule</button><button class="btn alt" value="bl">Add to backlog</button><button type="button" class="btn alt" data-a="addx">Cancel</button></div><div class="xs mu">Leave day and time empty and LifeOS picks the best slot. Plain English works: “clean the kitchen before Friday”.</div></form></div>'}
 function tbucket(t){if(t.bl)return"bl";var td=today();if(S.slots.some(function(s){return s.task===t.id&&s.d===td}))return"today";if(t.win&&t.win[0]===td&&t.win[1]===td&&!S.slots.some(function(s){return s.task===t.id}))return"today";var fs=S.slots.filter(function(s){return s.task===t.id}).map(function(s){return s.d}).sort()[0];if(fs&&fs>addD(td,6))return"later";return"week"}
 function tipBar(){return S.tip?"":'<div class="tipbar"><span class="grow">👋 New here? Tap the <b>?</b> at the top for a 1-minute guide.</span><button class="btn alt sm" data-a="tipx">Got it</button></div>'}
 function helpHtml(){return'<div class="box" role="dialog" aria-label="How to use LifeOS"><div class="row"><h2 class="grow">How to use LifeOS</h2><button class="btn alt sm" data-a="modalx">Close</button></div>'+
@@ -449,6 +482,11 @@ function helpHtml(){return'<div class="box" role="dialog" aria-label="How to use
 function habTile(x,k){var done=hDone(x,k),sk=hSkipped(x,k),v=hval(x,k),st=done?"✓ Done":sk?"Skipped":x.kind==="count"?(v||0)+" / "+x.target:x.kind==="remaining"?(v==null?"Not logged":v+" left"):"To do",icon=ico(x);
 return'<div class="hb'+(done?" ok":"")+(sk?" sk":"")+'"><div class="hbar" style="background:'+cc(x.c)+'"></div><div class="hmain"><div class="hn"><span aria-hidden="true">'+icon+'</span>'+esc(x.t)+'<span class="hst">'+st+'</span></div>'+(x.kind==="count"?pbar((v||0)/x.target):"")+'<div class="hc">'+(x.kind==="check"?habBig(x,k)+'<span class="sm mu">'+(x.src==="gym"?"Checks off automatically when you log a workout":"Tap to mark done")+"</span>":habCtl(x,k))+"</div></div></div>"}
 function habBig(h,k){return'<input class="hbig" type="checkbox" data-a="hc" data-id="'+h.id+'" data-d="'+k+'" aria-label="'+esc(h.t)+'"'+(hDone(h,k)?" checked":"")+'>'}
+function streakCard(pct,tot,done){var ps=perfectStreak(),ts=taskStreak(),chips=[];
+if(ps.cur||ps.best)chips.push(["🔥","Perfect days",ps.cur,ps.best]);
+S.habits.forEach(function(h){var s=habStreak(h);if(s.cur||s.best)chips.push([ico(h),h.t.replace(/ reviews?$/i,""),s.cur,s.best])});
+if(ts.cur||ts.best)chips.push(["✅","Task days",ts.cur,ts.best]);
+return'<div class="card"><div style="font-weight:600">'+esc(dayMsg(pct,tot,done))+"</div>"+(chips.length?'<div class="chips" style="margin-top:8px">'+chips.map(function(c){return'<span class="sc" title="Best: '+c[3]+'"><span aria-hidden="true">'+c[0]+"</span> "+esc(c[1])+" <b>"+c[2]+"</b></span>"}).join("")+"</div>":'<div class="xs mu" style="margin-top:4px">Complete habits on consecutive days to start streaks.</div>')+"</div>"}
 /* ---------- Today ---------- */
 function rowHtml(i,k,n){var isT=k===today(),now=isT&&!i.done&&i.s<=n&&n<i.e&&!(i.flex),past=isT&&i.e<=n,cls="item"+(now?" now":"")+(past&&!i.done&&i.kind!=="task"?" past":"")+(i.done?" done":"")+(i.flex||i.skipped?" mute":""),ctl="",x="";
 if(i.kind==="task"&&i.src==="slot"){ctl='<input type="checkbox" data-a="cs" data-sid="'+i.id+'" aria-label="Done">';x=(i.pin?tag("📌 pinned"):"")+(i.tk&&i.tk.carry?tag("carried over","w"):"")+(i.pre?tag("incl. "+i.pre+"m travel"):"");
@@ -466,9 +504,9 @@ function vToday(){var k=today(),n=nowMin(),items=dayItems(k),tsl=items.filter(fu
 var h='<div class="row wrapr" style="justify-content:space-between;margin-top:8px"><div><div class="sm mu" style="text-transform:uppercase;letter-spacing:.04em">'+DN[d.getDay()]+", "+MON[d.getMonth()].toUpperCase()+" "+d.getDate()+" · "+esc(typeFor(k).n)+'</div><div style="font-size:22px;font-weight:650">'+fmt(n)+"</div></div><div class=\"sm mu\">"+Math.round(pct*100)+"% of today done</div></div>"+pbar(pct);
 h+='<div class="stats"><div class="stat"><div class="sm mu">Tasks</div><div class="v ok">'+td+"/"+tsl.length+'</div><div class="xs mu">completed</div></div><div class="stat"><div class="sm mu">Habits</div><div class="v">'+hd+"/"+hs.length+'</div><div class="xs mu">completed</div></div><div class="stat"><div class="sm mu">Free time</div><div class="v">'+(free>=60?(Math.round(free/6)/10)+"h":free+"m")+'</div><div class="xs mu">available</div></div></div>';
 if(UI.mv)h+=moveCard();
-h+=tipBar()+addBlock();S.warn.forEach(function(w){h+='<div class="card warn"><b>⚠️ Not enough time</b><div class="sm">'+esc(w.msg)+'</div><ul class="sm" style="margin:6px 0 0 18px;padding:0">'+w.alt.map(function(a){return"<li>"+esc(a)+"</li>"}).join("")+"</ul></div>"});
+h+=streakCard(pct,tsl.length+hs.length,td+hd);h+=tipBar()+addBlock();S.warn.forEach(function(w){h+='<div class="card warn"><b>⚠️ Not enough time</b><div class="sm">'+esc(w.msg)+'</div><ul class="sm" style="margin:6px 0 0 18px;padding:0">'+w.alt.map(function(a){return"<li>"+esc(a)+"</li>"}).join("")+"</ul></div>"});
 var c=current();h+='<div class="card"><div class="sm mu">Right now</div><div style="font-size:17px;font-weight:600">'+(c.cur?esc(c.cur.t)+' <span class="mu sm">until '+fmt(c.cur.e)+"</span>":"Nothing scheduled")+"</div>"+(c.nxt?'<div class="sm mu" style="margin-top:2px">Next: '+esc(c.nxt.t)+" at "+fmt(c.nxt.s)+"</div>":"")+"</div>";
-h+='<div class="cols"><div><h2>Today’s schedule</h2><div class="card" style="padding:6px 8px">'+items.map(function(i){return rowHtml(i,k,n)}).join("")+"</div></div><div>";
+var col=S.ui&&S.ui.sched;h+='<div class="cols"><div><h2><button class="tgl" data-a="tgl" data-id="sched" aria-expanded="'+(!col)+'">'+(col?"▸":"▾")+' Today’s schedule</button></h2>'+(col?'<div class="card sm mu">Collapsed ('+items.length+' items). Tap the heading to show it.</div>':'<div class="card" style="padding:6px 8px">'+items.map(function(i){return rowHtml(i,k,n)}).join("")+"</div>")+"</div><div>";
 h+='<h2>Daily habits</h2>'+(hs.length?hs.map(function(x){return habTile(x,k)}).join(""):'<div class="card mu sm">No habits scheduled today.</div>');
 var rest=S.slots.filter(function(s){return s.d===k}),over=S.tasks.filter(function(t){return!t.done&&!t.bl&&t.due&&t.due<k&&!S.slots.some(function(s){return s.task===t.id})});
 h+="<h2>Remaining tasks</h2><div class=\"card\">"+(rest.length||over.length?rest.map(function(s){return'<label class="item" style="align-items:center"><input type="checkbox" data-a="cs" data-sid="'+s.id+'"><span class="grow">'+esc(slotTitle(s))+' <span class="xs mu">'+fmt(s.s)+" · "+fdur(s.len)+"</span></span></label>"}).join("")+over.map(function(t){return'<div class="item"><span class="grow">'+esc(t.t)+" "+tag("overdue "+niceDate(t.due),"b")+"</span></div>"}).join(""):'<div class="mu sm">Nothing left for today. 🎉</div>')+"</div></div></div>";
@@ -501,7 +539,7 @@ if(t.done)h+='<div class="xs mu" style="margin-top:4px">Done '+niceDate(t.done)+
 h+='<details data-k="t'+t.id+'"'+(open?" open":"")+'><summary class="sm mu" style="margin-top:6px">Edit details</summary><form class="f" data-f="tedit" data-id="'+t.id+'"><input type="text" name="t" value="'+esc(t.t)+'" required><div class="g3"><div><label class="l">Category</label>'+catSel("c",t.c)+'</div><div><label class="l">Priority</label><select name="p"><option value="3"'+(t.p===3?" selected":"")+'>High</option><option value="2"'+(t.p===2?" selected":"")+'>Normal</option><option value="1"'+(t.p===1?" selected":"")+'>Low</option></select></div><div><label class="l">Minutes</label><input type="number" name="dur" min="5" step="5" value="'+t.dur+'"></div></div><div class="g3"><div><label class="l">Deadline</label><input type="date" name="due" value="'+(t.due||"")+'"></div><div><label class="l">Not before</label><input type="date" name="from" value="'+(t.from||"")+'"></div><div><label class="l">Repeats</label><select name="rec"><option value="">No</option><option value="daily"'+(t.rec&&t.rec.k==="daily"?" selected":"")+'>Daily</option><option value="weekly"'+(t.rec&&t.rec.k==="weekly"?" selected":"")+'>Weekly</option></select></div></div>'+iconPick(t.icon)+'<label class="row sm"><input type="checkbox" name="loc"'+(t.loc?" checked":"")+'> I have to go somewhere (adds travel time)</label><div class="row"><button class="btn sm">Save</button><button type="button" class="btn sm alt" data-a="tdel" data-id="'+t.id+'">Delete</button></div></form></details></div>';return h}
 function vTasks(){var open=S.tasks.filter(function(t){return!t.done}),B={today:[],week:[],bl:[],later:[]};open.forEach(function(t){B[tbucket(t)].push(t)});
 var srt=function(a,b){var x=a.due||"9999",y=b.due||"9999";return x<y?-1:x>y?1:b.p-a.p};
-function sec(key,title,hint){var a=B[key].sort(srt);return'<div class="bk" data-bucket="'+key+'"><div class="bkh"><h2>'+title+'</h2><span class="n">'+a.length+"</span></div>"+(a.length?a.map(taskCard).join(""):'<div class="card mu sm">'+hint+"</div>")+"</div>"}
+function sec(key,title,hint){var a=B[key].sort(srt);return'<div class="bk" data-bucket="'+key+'"><div class="bkh"><h2>'+title+'</h2><span class="n">'+a.length+'</span><button class="btn alt sm" style="margin-left:auto" data-a="addb" data-b="'+key+'" aria-label="Add a task to '+title+'">＋ Add</button></div>'+(a.length?a.map(taskCard).join(""):'<div class="card mu sm">'+hint+"</div>")+"</div>"}
 var h='<p class="mu sm" style="margin:8px 2px">Drag a task between sections, or tap <b>Today / This week / Backlog</b> on it, to change when it gets done.</p>'+tipBar()+addBlock();
 S.warn.forEach(function(w){h+='<div class="card warn sm">⚠️ '+esc(w.msg)+"</div>"});
 h+=sec("today","Today","Nothing planned for today. Drag a task here to do it today.")+sec("week","This week","Tasks LifeOS has planned for the next few days show up here.")+sec("bl","Backlog","Ideas and someday tasks live here. LifeOS won’t schedule them until you move them out.");
@@ -512,7 +550,7 @@ return h}
 /* ---------- Habits ---------- */
 function heat(h){var o="",i;for(i=13;i>=0;i--){var k=addD(today(),-i);o+='<i class="'+(!hSched(h,k)?"":hDone(h,k)?"y":hSkipped(h,k)?"":k===today()?"":"n")+'" title="'+k+'"></i>'}return'<div class="hm" style="max-width:260px">'+o+"</div>"}
 function vHabits(){var k=today(),h='<h2>Daily habits</h2>';
-h+=S.habits.map(function(x){var r7=hRate(x,7),r30=hRate(x,30);return'<div class="card"><div class="row"><b class="grow">'+esc(x.t)+'</b><span class="xs mu">'+(x.kind==="count"?x.target+" "+esc(x.unit||"")+" daily":x.kind==="remaining"?"zero "+esc(x.unit||"pending"):"check off")+"</span></div>"+(hSched(x,k)?'<div style="margin:6px 0">'+habCtl(x,k)+" "+tag(hLabel(x,k)||"today")+"</div>":'<div class="sm mu">Not scheduled today</div>')+heat(x)+'<div class="sm" style="margin-top:6px">This week <b>'+(r7==null?"–":r7+"%")+"</b> · 30 days <b>"+(r30==null?"–":r30+"%")+"</b> · streak <b>"+hStreak(x)+"</b> day"+(hStreak(x)===1?"":"s")+'</div><details><summary class="sm mu" style="margin-top:4px">Edit</summary>'+habForm(x)+"</details></div>"}).join("");
+h+=S.habits.map(function(x){var r7=hRate(x,7),r30=hRate(x,30);return'<div class="card"><div class="row"><b class="grow">'+esc(x.t)+'</b><span class="xs mu">'+(x.kind==="count"?x.target+" "+esc(x.unit||"")+" daily":x.kind==="remaining"?"zero "+esc(x.unit||"pending"):"check off")+"</span></div>"+(hSched(x,k)?'<div style="margin:6px 0">'+habCtl(x,k)+" "+tag(hLabel(x,k)||"today")+"</div>":'<div class="sm mu">Not scheduled today</div>')+heat(x)+'<div class="sm" style="margin-top:6px">This week <b>'+(r7==null?"–":r7+"%")+"</b> · 30 days <b>"+(r30==null?"–":r30+"%")+"</b> · streak <b>"+habStreak(x).cur+"</b> day"+(habStreak(x).cur===1?"":"s")+" 🔥 · best <b>"+habStreak(x).best+"</b>"+'</div><details><summary class="sm mu" style="margin-top:4px">Edit</summary>'+habForm(x)+"</details></div>"}).join("");
 h+='<h2>Add a habit</h2><div class="card">'+habForm(null)+"</div>";return h}
 function habForm(x){var d=x||{kind:"check",target:1,days:[0,1,2,3,4,5,6],c:"personal",t:"",unit:""};return'<form class="f" data-f="habit" data-id="'+(x?x.id:"")+'"><input type="text" name="t" placeholder="Habit, e.g. Read for 30 minutes" value="'+esc(d.t)+'" required><div class="g3"><div><label class="l">Type</label><select name="kind"><option value="check"'+(d.kind==="check"?" selected":"")+'>Done / not done</option><option value="count"'+(d.kind==="count"?" selected":"")+'>Reach a number</option><option value="remaining"'+(d.kind==="remaining"?" selected":"")+'>Get a remaining count to zero</option></select></div><div><label class="l">Target</label><input type="number" name="target" min="0" value="'+d.target+'"></div><div><label class="l">Unit</label><input type="text" name="unit" value="'+esc(d.unit||"")+'" placeholder="reviews, glasses…"></div></div>'+iconPick(d.icon||"")+'<div class="row wrapr sm">'+DS.map(function(n,i){return'<label class="row"><input type="checkbox" name="d" value="'+i+'"'+(d.days.indexOf(i)>-1?" checked":"")+"> "+n+"</label>"}).join("")+'</div><div class="row"><div class="grow">'+catSel("c",d.c)+'</div><button class="btn">'+(x?"Save":"Add habit")+"</button>"+(x?'<button type="button" class="btn alt" data-a="hdel" data-id="'+x.id+'">Delete</button>':"")+"</div></form>"}
 /* ---------- Gym ---------- */
@@ -537,7 +575,8 @@ return h}
 /* ---------- Plan & Review ---------- */
 function vReview(){var td=today(),ws=UI.revWk==="last"?addD(wkStart(td),-7):wkStart(td),st=weekStats(ws),h='<h2>Plan your week</h2><div class="card"><div class="sm mu">Dump everything you want to get done, one item per line, in plain English. LifeOS fits it around your routine.</div><form class="f" data-f="plan"><textarea name="t" rows="6" placeholder="Clean my bedroom before Friday\nCall Verizon this week\nBuy Christmas presents tomorrow\nSpend two hours studying for my certification"></textarea><button class="btn">Plan my week</button></form>'+(UI.planRes?'<div class="sm" style="white-space:pre-wrap">'+esc(UI.planRes)+"</div>":"")+"</div>";
 h+='<div class="row" style="margin-top:18px"><h2 style="margin:0" class="grow">Weekly review</h2><button class="chip'+(UI.revWk==="this"?" on":"")+'" data-a="rw" data-id="this">This week</button><button class="chip'+(UI.revWk==="last"?" on":"")+'" data-a="rw" data-id="last">Last week</button></div>';
-var ct=Object.keys(st.cats).map(function(c){return[c,st.cats[c]]}).sort(function(a,b){return b[1]-a[1]}),mx=ct.length?ct[0][1]:1;
+var hl=highlights(ws);var ct=Object.keys(st.cats).map(function(c){return[c,st.cats[c]]}).sort(function(a,b){return b[1]-a[1]}),mx=ct.length?ct[0][1]:1;
+h+='<div class="card" style="border-color:var(--ok)"><h3>🎉 Highlights</h3>'+hl.map(function(x){return'<div class="sm" style="margin:3px 0">'+esc(x)+"</div>"}).join("")+"</div>";
 h+='<div class="card"><h3>Completed tasks ('+st.done.length+")</h3>"+(st.done.length?st.done.map(function(x){return'<div class="sm">✓ '+esc(x.t)+' <span class="mu">'+niceDate(x.d)+"</span></div>"}).join(""):'<div class="sm mu">None yet.</div>')+"</div>";
 h+='<div class="card"><h3>Unfinished / carrying over ('+st.unfinished.length+")</h3>"+(st.unfinished.length?st.unfinished.map(function(t){return'<div class="sm">• '+esc(t.t)+(t.due?' <span class="mu">due '+niceDate(t.due)+"</span>":"")+(t.carry?tag("carried ×"+t.carry,"w"):"")+"</div>"}).join("")+'<div class="xs mu" style="margin-top:6px">These stay on your list and get rescheduled automatically. Nothing is dropped.</div>':'<div class="sm mu">Nothing outstanding.</div>')+"</div>";
 h+='<div class="card"><h3>Habit consistency</h3>'+S.habits.map(function(x){var q=st.hab[x.id],p=q.n?q.d/q.n:0;return'<div class="sm row"><span style="width:130px">'+esc(x.t)+'</span><div class="grow">'+pbar(p)+'</div><span style="width:60px;text-align:right">'+q.d+"/"+q.n+"</span></div>"}).join("")+"</div>";
@@ -573,22 +612,24 @@ function removeTask(id){var t=T(id);if(!t)return;var copy=JSON.parse(JSON.string
 var CHANGE={gpsel:1,cs:1,td:1,us:1,hc:1,hn:1,gs:1,gsok:1,gmode:1,gsched:1,dtype:1,tname:1,bk:1,bkf:1,cm:1};
 function act(a,b,ev){var id=b.dataset.id,sid=b.dataset.sid,d=b.dataset.d,t,h,v;
 switch(a){
-case"addo":UI.add=d||"";UI.mv=null;render();var ai=document.querySelector('form[data-f=add] input[name=t]');if(ai)ai.focus();return;
-case"addx":UI.add=null;render();return;
+case"tgl":S.ui=S.ui||{};S.ui[id]=!S.ui[id];save();render();return;
+case"addb":UI.add=id?"":"";UI.add=b.dataset.b==="today"?today():"";UI.addB=b.dataset.b;UI.mv=null;render();var af=document.querySelector("form[data-f=add]");if(af){af.scrollIntoView({block:"center"});var ai2=af.querySelector("input[name=t]");if(ai2)ai2.focus()}return;
+case"addo":UI.addB=null;UI.add=d||"";UI.mv=null;render();var ai=document.querySelector('form[data-f=add] input[name=t]');if(ai)ai.focus();return;
+case"addx":UI.add=null;UI.addB=null;render();return;
 case"trm":removeTask(id);return;
 case"edit":UI.mv=null;S.tab="tasks";UI.open["t"+id]=true;save();render();var ed=document.querySelector('details[data-k=t'+id+']');if(ed)ed.scrollIntoView({block:"center"});return;
 case"bucket":t=T(id);if(t){setBucket(t,b.dataset.b);commit(true);toast("“"+t.t+"” → "+(b.dataset.b==="bl"?"Backlog":b.dataset.b==="today"?"Today":"This week"))}return;
 case"tipx":S.tip=1;save();render();return;
 case"modalx":closeHelp();return;
 case"tab":S.tab=id;save();render();window.scrollTo(0,0);return;
-case"cs":if(b.checked){completeSlot(sid);commit(true)}return;
-case"td":t=T(id);if(t){if(b.checked)completeTask(t);else reopenTask(t);commit(true)}return;
+case"cs":if(b.checked){completeSlot(sid);commit(true);toast(cheerTask())}return;
+case"td":t=T(id);if(t){var was=!!t.done;if(b.checked)completeTask(t);else reopenTask(t);commit(true);if(b.checked&&!was)toast(cheerTask())}return;
 case"us":undoDslot(sid);commit(true);return;
-case"hc":h=H(id);setH(h,d,b.checked?1:null);commit();return;
-case"hn":h=H(id);setH(h,d,b.value===""?null:Math.max(0,+b.value));commit();return;
-case"hfull":h=H(id);setH(h,d,h.target);commit();return;
+case"hc":h=H(id);var w0=hDone(h,d);setH(h,d,b.checked?1:null);commit();if(!w0&&hDone(h,d)&&d===today())toast(cheerHabit(h));return;
+case"hn":h=H(id);var w1=hDone(h,d);setH(h,d,b.value===""?null:Math.max(0,+b.value));commit();if(!w1&&hDone(h,d)&&d===today())toast(cheerHabit(h));return;
+case"hfull":h=H(id);setH(h,d,h.target);commit();if(d===today())toast(cheerHabit(h));return;
 case"hundo":h=H(id);setH(h,d,null);commit();return;
-case"hzero":h=H(id);setH(h,d,0);commit();return;
+case"hzero":h=H(id);setH(h,d,0);commit();if(d===today())toast(cheerHabit(h));return;
 case"hdel":S.habits=S.habits.filter(function(x){return x.id!==id});commit();return;
 case"mv":UI.mv=sid;render();window.scrollTo(0,0);return;
 case"mvx":UI.mv=null;render();return;
@@ -601,7 +642,7 @@ case"gstart":var sel=$("#gsel"),ty=sel&&gt(sel.value);if(ty){startDraft(ty);UI.g
 case"gcancel":S.gym.draft=null;commit();return;
 case"gs":v=S.gym.draft;if(v){v.ex[+b.dataset.e].sets[+b.dataset.s][b.dataset.f]=Math.max(0,+b.value||0);save()}return;
 case"gsok":v=S.gym.draft;if(v){v.ex[+b.dataset.e].sets[+b.dataset.s].ok=b.checked;save()}return;
-case"gfinish":UI.gymSum=finishDraft();commit(false);return;
+case"gfinish":UI.gymSum=finishDraft();commit(false);toast(cheerGym());return;
 case"gup":var ty2=gt(b.dataset.t);if(ty2){ty2.ex.forEach(function(e){if(e.id===id)e.w=+b.dataset.to})}if(UI.gymSum)UI.gymSum.ups=UI.gymSum.ups.filter(function(x){return x.id!==id});commit();return;
 case"gdel":S.gym.sessions=S.gym.sessions.filter(function(s){return s.id!==id});commit();return;
 case"gpsel":UI.gp=b.value;render();return;
@@ -644,8 +685,8 @@ document.addEventListener("submit",function(ev){var f=ev.target;if(f.id==="cmd")
 var fn=f.dataset.f;if(!fn)return;ev.preventDefault();var v=new FormData(f),id=f.dataset.id,t;
 if(fn==="auth"){var em=v.get("email"),pw=v.get("pw"),mode=ev.submitter&&ev.submitter.value;authMsg="";var p=mode==="up"?sb.auth.signUp({email:em,password:pw}):sb.auth.signInWithPassword({email:em,password:pw});p.then(function(r){if(r.error){authMsg=r.error.message;showAuth()}else if(mode==="up"&&!r.data.session){authMsg="Check your email to confirm, then sign in.";showAuth()}});return}
 if(fn==="add"){var txt=String(v.get("t")).trim();if(!txt)return;var o=parseTask(txt,today()),dd=v.get("d"),ss=v.get("s"),du=+v.get("dur");if(du)o.dur=du;o.icon=v.get("icon")||"";var nt=newTask(o),bl=ev.submitter&&ev.submitter.value==="bl";
-if(bl){nt.bl=true;nt.pins=[]}else if(dd||ss){var day=dd||o.due||today();if(ss){nt.pins=[{d:day,s:toM(ss),len:nt.dur}]}else{nt.win=[day,day]}}
-S.tasks.push(nt);UI.add=null;commit(true);var sl=S.slots.filter(function(x){return x.task===nt.id});toast(bl?"Added to backlog: “"+nt.t+"”":sl.length?"Added “"+nt.t+"” · "+niceDate(sl[0].d)+" "+fmt(sl[0].s):"Added “"+nt.t+"”, but it doesn’t fit yet. See the warning.");return}
+var bb=v.get("b");if(bl||bb==="bl"){nt.bl=true;nt.pins=[]}else if(!dd&&!ss&&bb==="week"){nt.win=[today(),addD(today(),6)]}else if(dd||ss){var day=dd||o.due||today();if(ss){nt.pins=[{d:day,s:toM(ss),len:nt.dur}]}else{nt.win=[day,day]}}
+S.tasks.push(nt);UI.add=null;UI.addB=null;commit(true);var sl=S.slots.filter(function(x){return x.task===nt.id});toast(bl?"Added to backlog: “"+nt.t+"”":sl.length?"Added “"+nt.t+"” · "+niceDate(sl[0].d)+" "+fmt(sl[0].s):"Added “"+nt.t+"”, but it doesn’t fit yet. See the warning.");return}
 if(fn==="mv"){if(UI.mv&&v.get("d")&&v.get("s")){moveSlot(UI.mv,v.get("d"),toM(v.get("s")))}UI.mv=null;commit(true);return}
 if(fn==="tedit"){t=T(id);if(t){t.t=String(v.get("t")).trim()||t.t;t.c=v.get("c");t.p=+v.get("p");t.dur=Math.max(5,+v.get("dur")||t.dur);t.due=v.get("due")||null;t.from=v.get("from")||null;var rc=v.get("rec");t.rec=rc?{k:rc,dow:rc==="weekly"?(t.rec&&t.rec.dow!=null?t.rec.dow:dow(t.due||today())):null}:null;t.icon=v.get("icon")||"";t.loc=v.get("loc")?(t.loc||"out"):null;if(t.spent>=t.dur&&!t.done)t.spent=Math.max(0,t.dur-5)}commit(true);return}
 if(fn==="habit"){var o={t:String(v.get("t")).trim(),kind:v.get("kind"),target:Math.max(0,+v.get("target")||0),unit:String(v.get("unit")||"").trim(),days:v.getAll("d").map(Number),c:v.get("c"),icon:v.get("icon")||""};if(o.kind==="check")o.target=1;if(!o.days.length)o.days=[0,1,2,3,4,5,6];
