@@ -632,7 +632,7 @@ function vHist(){var h='<h2>Backup &amp; history</h2><div class="card"><div clas
 if(HS.state==="missing")h+='<div class="sm" style="margin-top:8px">History isn’t set up in the cloud yet.</div>';
 else if(HS.state==="err")h+='<div class="sm" style="margin-top:8px">Couldn’t load history: '+esc(HS.msg)+"</div>";
 else if(!HS.list.length)h+='<div class="sm mu" style="margin-top:8px">'+(HS.state==="ok"?"No snapshots yet. The first one is taken the next time you open LifeOS.":"Loading…")+"</div>";
-else h+=HS.list.map(function(x){var m=x.meta||{};return'<div class="row" style="padding:8px 0;border-top:1px solid var(--bd);margin-top:8px"><span class="grow sm"><b>'+esc(hLabel(x))+'</b> <span class="xs mu">'+(HK[x.kind]||x.kind)+'</span><br><span class="xs mu">'+(m.open!=null?m.open+" open tasks · ":"")+(m.days||0)+" days logged · "+(m.gym||0)+' workouts</span></span><button class="btn alt sm" data-a="hrest" data-id="'+x.id+'">Restore</button></div>'}).join("");
+else h+=HS.list.map(function(x){var m=x.meta||{};return'<div class="row" style="padding:8px 0;border-top:1px solid var(--bd);margin-top:8px"><span class="grow sm"><b>'+esc(hsLabel(x))+'</b> <span class="xs mu">'+(HK[x.kind]||x.kind)+'</span><br><span class="xs mu">'+(m.open!=null?m.open+" open tasks · ":"")+(m.days||0)+" days logged · "+(m.gym||0)+' workouts</span></span><button class="btn alt sm" data-a="hrest" data-id="'+x.id+'">Restore</button></div>'}).join("");
 if(HS.msg&&HS.state==="ok")h+='<div class="sm" style="margin-top:8px">'+esc(HS.msg)+"</div>";
 h+='<div class="row wrapr" style="margin-top:10px"><button class="btn sm" data-a="hsnap">Save snapshot now</button><button class="btn alt sm" data-a="hexp">Download backup file</button><label class="btn alt sm" style="cursor:pointer">Restore from file<input type="file" accept=".json,application/json" data-a="hfile" hidden></label></div></div>';
 return h}
@@ -814,13 +814,13 @@ var td=today(),has=HS.list.some(function(x){return x.kind==="auto"&&x.day===td})
 var fin=function(){sb.from("lifeos_history").delete().lt("created_at",cut).then(function(){hList(hRender)})};
 if(has)fin();else hInsert("auto",fin)})}
 function hRestore(id){var it=HS.list.filter(function(x){return x.id===id})[0];if(!it)return;
-if(!confirm("Restore “"+hLabel(it)+"”? Your current data is saved first, so you can undo this from the list."))return;
+if(!confirm("Restore “"+hsLabel(it)+"”? Your current data is saved first, so you can undo this from the list."))return;
 sb.from("lifeos_history").select("data").eq("id",id).maybeSingle().then(function(r){var snap=r.data&&r.data.data;if(r.error||!snap||snap.v!==2){HS.msg="Couldn’t load that snapshot.";render();return}
-hSafe(function(){S=snap;S.tab="setup";plan();save();HS.msg="";hList(hRender);render();toast("Restored “"+hLabel(it)+"”")})})}
+hSafe(function(){S=snap;S.tab="setup";plan();save();HS.msg="";hList(hRender);render();toast("Restored “"+hsLabel(it)+"”")})})}
 function hApplyImport(o){if(!o||o.v!==2||!o.tasks){alert("That does not look like LifeOS data.");return}if(!confirm("Replace your current data with this backup? Your current data is saved first."))return;hSafe(function(){S=o;S.tab="setup";plan();save();hList(hRender);render();toast("Backup imported")})}
 function hExport(){var b=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="lifeos-backup-"+today()+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 function hImportFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var o=null;try{o=JSON.parse(rd.result)}catch(e){alert("Could not read that file.");return}hApplyImport(o)};rd.readAsText(f);inp.value=""}
-function hLabel(x){var d=new Date(x.created_at),m=MON[d.getMonth()];return DS[d.getDay()]+" "+m.charAt(0).toUpperCase()+m.slice(1)+" "+d.getDate()+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
+function hsLabel(x){var d=new Date(x.created_at),m=MON[d.getMonth()];return DS[d.getDay()]+" "+m.charAt(0).toUpperCase()+m.slice(1)+" "+d.getDate()+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
 function start(user){USER=user;loaded=false;if(!user){showAuth();return}loadLocal();syncMsg="Loading…";render();loadRemote(function(){loaded=true;afterFreezeTick();plan();save();render();npInit();hInit()})}
 function boot(){loadLocal();if(!sb){$("#app").innerHTML='<p class="err">Could not load the sign-in library. Check your connection and reload.</p>';return}
 sb.auth.getSession().then(function(r){start(r.data.session&&r.data.session.user||null)});
