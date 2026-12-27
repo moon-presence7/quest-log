@@ -186,6 +186,9 @@ svg text{fill:var(--mu);font-size:10px}
 <div id="bar" hidden><div class="in"><div id="reply" hidden></div><form id="cmd" class="row"><input type="text" id="cmdin" placeholder="Tell LifeOS what you want to do…" autocomplete="off" aria-label="Tell LifeOS"><button class="btn" aria-label="Send">Send</button></form></div></div>
 <script>
 "use strict";
+/* Safety net: never leave a blank screen. Shows the error with a reload / reset button. */
+(function(){var shown=false;function show(m){if(shown)return;var a=document.getElementById("app");if(!a||a.children.length>1)return;shown=true;var d=document.createElement("div");d.style.cssText="padding:20px;color:#e6e8ee;font:15px -apple-system,system-ui,sans-serif";d.innerHTML='<h3 style="margin:0 0 8px">LifeOS hit a problem loading</h3><p style="opacity:.8;word-break:break-word">'+String(m).replace(/[<>&]/g,"")+'</p><p><button id="eReload" style="padding:10px 14px;font-size:15px">Reload</button> <button id="eReset" style="padding:10px 14px;font-size:15px">Reset this device\u2019s copy</button></p><p style="opacity:.6;font-size:13px">Reset only clears the copy saved on this phone. Your synced data stays in the cloud and comes back after you sign in.</p>';a.innerHTML="";a.appendChild(d);document.getElementById("eReload").onclick=function(){location.reload()};document.getElementById("eReset").onclick=function(){try{localStorage.removeItem("lifeos1")}catch(e){}location.reload()}}
+window.addEventListener("error",function(e){show(e.message||"Unknown error")});window.addEventListener("unhandledrejection",function(e){show(e.reason&&e.reason.message||"Unknown error")})})();
 var SB_URL="https://whcvyvlvgrrdwfapwpjr.supabase.co",SB_KEY="sb_publishable_xTvha_lX4A1GlCKZb8M5RA_n8bBz5YF",K="lifeos1",TABLE="lifeos";
 var sb=null,USER=null,pending=null,syncMsg="",authMsg="",loaded=false,tableOk=true;
 try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
@@ -230,7 +233,8 @@ events:[],habits:[{id:"exercise",icon:"🏋️",t:"Exercise",kind:"check",target
 hlog:{},hskip:{},tasks:[],slots:[],dslots:[],warn:[],skip:{},shift:{},msgs:[],
 gym:{mode:"rotate",types:[],sched:{},sessions:[],draft:null},tab:"today",wk:null,created:today()}}
 var S=null;
-function loadLocal(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){S=null}if(!S||S.v!==2)S=seed()}
+function loadLocal(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){S=null}if(!S||S.v!==2)S=seed();fixS()}
+function fixS(){try{S.gym.types.forEach(function(t){if(!Array.isArray(t.ex))t.ex=[]})}catch(e){}}
 function setSync(m){syncMsg=m;var e=$("#sync");if(e)e.textContent=m}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}push()}
 function push(){if(!USER||!tableOk)return;clearTimeout(pending);setSync("Saving…");pending=setTimeout(doPush,700)}
@@ -239,7 +243,7 @@ sb.from(TABLE).upsert({user_id:USER.id,data:S,updated_at:now}).then(function(r){
 if(r.error){if(/relation|does not exist|schema cache|permission/i.test(r.error.message||"")){tableOk=false;setSync("Saved on this device only (cloud table not set up yet)")}else{setSync("Sync failed, retrying");pending=setTimeout(doPush,5000)}}else setSync("Synced")})}
 function loadRemote(then){sb.from(TABLE).select("data,updated_at").maybeSingle().then(function(r){
 if(r.error){if(/relation|does not exist|schema cache|permission/i.test(r.error.message||"")){tableOk=false;setSync("Saved on this device only (cloud table not set up yet)")}else setSync("Offline: using this device’s copy");then();return}
-if(r.data&&r.data.data&&r.data.data.v===2){var loc=0;try{loc=JSON.parse(localStorage.getItem(K)||"{}").saved||0}catch(e){}S=r.data.data;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}setSync("Synced")}
+if(r.data&&r.data.data&&r.data.data.v===2){var loc=0;try{loc=JSON.parse(localStorage.getItem(K)||"{}").saved||0}catch(e){}S=r.data.data;fixS();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}setSync("Synced")}
 else{setSync("Synced");doPush()}then()})}
 /* ---------- parser (no AI) ---------- */
 var NUMW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12};
@@ -959,7 +963,7 @@ var have=[];S.gym.types.forEach(function(t){t.ex.forEach(function(e){have.push(e
 var xe=XL.filter(function(x){return!have.some(function(n){return x[5].test(n)})}).map(function(x){return{id:"x_"+x[0],n:x[1],sets:4,reps:x[4],w:x[2],inc:x[3],kind:"lift"}});
 if(xe.length&&!S.gym.types.some(function(t){return t.id==="extras"}))S.gym.types.push({id:"extras",n:"Extras – common exercises",manual:true,ex:xe})}
 if(!S.mig.kiko){S.mig.kiko=1;if(!S.habits.some(function(h){return/kiko/i.test(h.t)}))S.habits.push({id:"kiko",icon:"🇯🇵",t:"Japanese lesson with Kiko",kind:"check",target:1,days:[2],c:"japanese"})}}
-function start(user){USER=user;loaded=false;if(!user){showAuth();return}loadLocal();syncMsg="Loading…";render();loadRemote(function(){loaded=true;migrate();afterFreezeTick();plan();save();render();npInit();hInit()})}
+function start(user){USER=user;loaded=false;if(!user){showAuth();return}loadLocal();syncMsg="Loading…";render();loadRemote(function(){loaded=true;try{S.gym.types.forEach(function(t){if(!Array.isArray(t.ex))t.ex=[]});migrate()}catch(e){}afterFreezeTick();plan();save();render();npInit();hInit()})}
 function boot(){loadLocal();if(!sb){$("#app").innerHTML='<p class="err">Could not load the sign-in library. Check your connection and reload.</p>';return}
 sb.auth.getSession().then(function(r){start(r.data.session&&r.data.session.user||null)});
 sb.auth.onAuthStateChange(function(ev,session){setTimeout(function(){if(ev==="SIGNED_IN"&&(!USER||USER.id!==session.user.id))start(session.user);else if(ev==="SIGNED_OUT"){USER=null;loaded=false;showAuth()}},0)});
